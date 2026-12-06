@@ -1,0 +1,25 @@
+# Unit tests + the no-key end-to-end run (real extension in Chromium against the fixture feed).
+# Keyed suites (Jev/Claude) stay local: no API keys in CI.
+name: ci
+on:
+  push:
+  pull_request:
+# A public repository runs this on pull requests from forks: read-only token, no credentials left in the checkout.
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - run: node test/e2e.mjs --nokey

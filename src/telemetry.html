@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Adnihilator — Accuracy</title>
+<style>
+  body { font: 14px/1.45 system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; }
+  h1 { margin-bottom: .2rem; }
+  h2 { font-size: 1.05rem; margin: 1.6rem 0 .4rem; }
+  .sub { color: #666; margin: 0 0 1rem; }
+  .bar { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; border: 1px solid #ccc; padding: .3rem .6rem; vertical-align: top; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .alert { padding: .5rem .8rem; border-radius: 6px; margin: .3rem 0; }
+  .alert.red { background: #fdecea; color: #8a1c14; }
+  .alert.amber { background: #fff4e0; color: #7a4a00; }
+  .alert.ok { background: #e8f5e9; color: #1b5e20; }
+  .ci { color: #666; font-size: 12px; }
+  .hint { font-size: 12px; color: #666; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .6rem; }
+  .tile { border: 1px solid #ddd; border-radius: 8px; padding: .5rem .7rem; }
+  .tile b { display: block; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+  .tile span { color: #555; font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>Adnihilator — Accuracy</h1>
+<p class="sub">Measured from this browser's own event log (numbers and flags only, never post text). 95% ranges are Wilson intervals.</p>
+<div class="bar">
+  <label for="win">Window</label>
+  <select id="win">
+    <option value="3600000">Last hour</option>
+    <option value="86400000" selected>Last 24 hours</option>
+    <option value="604800000">Last 7 days</option>
+    <option value="2592000000">Last 30 days</option>
+  </select>
+  <label for="view">Feed</label>
+  <select id="view">
+    <option value="all" selected>Both views</option>
+    <option value="home">Algorithmic Home</option>
+    <option value="newest">Newest first</option>
+  </select>
+  <button type="button" id="export">Export JSON</button>
+  <button type="button" id="clear">Clear log</button>
+  <span id="status" role="status" aria-live="polite"></span>
+</div>
+
+<h2>Alerts</h2>
+<div id="alerts"></div>
+
+<h2>Ground truth: your audit verdicts</h2>
+<div id="truth"></div>
+
+<h2>Automatic checks</h2>
+<div class="grid" id="tiles"></div>
+
+<h2>Page health</h2>
+<div id="health"></div>
+
+<h2>By hour</h2>
+<table><thead><tr><th>Hour</th><th>Posts</th><th>Hidden</th><th>"Ad" labels read</th><th>Ad load</th></tr></thead><tbody id="hourly"></tbody></table>
+
+<script type="module" src="telemetry.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "name": "adnihilator",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/lib.test.mjs test/background.test.mjs test/keys.test.mjs",
+    "e2e": "node test/e2e.mjs",
+    "e2e:options": "node test/options.e2e.mjs",
+    "perf": "node test/perf.mjs",
+    "icons": "node tools/make-icons.mjs",
+    "store-shots": "node tools/store-shots.mjs",
+    "package": "node tools/package.mjs",
+    "preflight": "node tools/preflight.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

@@ -1,0 +1,10 @@
+node_modules/
+test-results/
+dist/
+fb-ad-killer/
+fb-ad-killer.zip
+options-*.png
+artifacts/
+.env*
+*.pem
+*.key

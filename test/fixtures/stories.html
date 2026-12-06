@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- Adnihilator e2e: a minimal Stories viewer (fictional accounts). Header = author + subtitle next to Pause/Menu, like
+     facebook.com/stories. The driver calls show(id); the extension should press "Next Bucket" on sponsored cards only.
+     37: sponsored (visible "Sponsored"), 39: sponsored (label in a CLOSED shadow root, like FB's feed), 38: friend story,
+     40: friend story whose caption is exactly "Ad". -->
+<html><head><meta charset="utf-8"><title>Facebook</title></head>
+<body>
+  <div id="viewer">
+    <div id="card">
+      <div class="head">
+        <div><a href="#" id="author"></a> <span id="sub"></span></div>
+        <div aria-label="Pause" role="button">||</div><div aria-label="Menu" role="button">...</div>
+      </div>
+      <div id="media" style="width:300px;height:500px;background:#333"></div>
+    </div>
+    <div aria-label="Previous Bucket" role="button">&lt;</div>
+    <div aria-label="Next Bucket" role="button" id="next">&gt;</div>
+  </div>
+  <script>
+    const CARDS = {
+      37: ['Acme Trail Shoes', 'Sponsored'],
+      38: ['Pat Example', '3h'],
+      39: ['Brightside Mattress', null],
+      40: ['Sam Example', '1h', 'Ad'], // friend's story whose caption is literally "Ad": must NOT be skipped
+    };
+    window.current = null;
+    window.skipped = [];
+    window.show = (id) => {
+      window.current = id;
+      const [author, sub, caption = ''] = CARDS[id];
+      document.getElementById('author').textContent = author;
+      document.getElementById('media').innerHTML = caption ? `<div style="padding-top:240px;text-align:center;font-size:40px;color:#fff">${caption}</div>` : '';
+      const s = document.getElementById('sub');
+      s.replaceChildren();
+      if (sub) s.textContent = sub;
+      else { const e = document.createElement('span'); s.append(e); e.attachShadow({ mode: 'closed' }).textContent = 'Sponsored'; e.style.display = 'inline-block'; e.style.width = '60px'; e.style.height = '12px'; }
+    };
+    // like FB: Next advances to the following card (window.slowNext: FB takes 1.2s, e.g. while a story video loads)
+    document.getElementById('next').addEventListener('click', () => { window.skipped.push(window.current); if (window.slowNext) setTimeout(() => show(38), 1200); else show(38); });
+    show(38);
+  </script>
+</body></html>

@@ -1,0 +1,20 @@
+﻿AC-14.1 evidence — GitHub Actions CI
+run: https://github.com/alohatracker/adnihilator/actions/runs/36523435904
+commit: 3738f380b1b1e19aec1cafe0f88b0fd21d89c36b
+trigger: push
+conclusion: success
+steps:
+  Set up job: success
+  Run actions/checkout@v4: success
+  Run actions/setup-node@v4: success
+  Run npm ci: success
+  Run npx playwright install --with-deps chromium: success
+  Run npm test: success
+  Run node test/e2e.mjs --nokey: success
+  Post Run actions/setup-node@v4: success
+  Post Run actions/checkout@v4: success
+  Complete job: success
+test output:
+  # pass 44
+  # fail 0
+  PASS (--nokey) — 0 failing check(s)

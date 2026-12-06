@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<!--
+  FB-like feed fixture for Adnihilator (see docs/PRD.md §Fixtures).
+  Every unit's outermost element carries data-fixture="<n>" and data-expect="hide|show"
+  (expectations assume default settings + hideSuggested:true).
+  Markup imitates Facebook's 2024-2026 web feed: role=feed children, data-pagelet=FeedUnit_*,
+  role=article, data-ad-rendering-role / data-ad-preview attributes, l.facebook.com/l.php?u= outbound
+  links, and the three label-obfuscation tricks (decoy display:none letters, aria-labelledby to a hidden
+  span, SVG <use> pointing at a <text> node).
+-->
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Facebook</title>
+<style>
+  body { margin: 0; background: #f0f2f5; color: #050505; font: 15px/1.34 "Segoe UI", Helvetica, Arial, sans-serif; }
+  a { color: inherit; text-decoration: none; }
+  [role="banner"] { position: sticky; top: 0; z-index: 2; height: 56px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.1); display: flex; align-items: center; padding: 0 16px; }
+  .x9f619 { display: flex; gap: 32px; justify-content: space-between; padding: 16px; }
+  .nav { width: 280px; flex: none; }
+  .main { width: 590px; flex: none; }
+  .rail { width: 300px; flex: none; }
+  .x1yztbdb { margin-bottom: 16px; }
+  .card { background: #fff; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.2); overflow: hidden; }
+  .hdr { display: flex; gap: 8px; align-items: center; padding: 12px 16px 0; }
+  .hdr-text { flex: 1; min-width: 0; }
+  .hdr h4, .hdr h3 { margin: 0; font-size: 15px; font-weight: 600; }
+  .sub { font-size: 13px; color: #65676b; display: flex; gap: 4px; align-items: center; }
+  .topbar { display: flex; justify-content: space-between; padding: 10px 16px 0; font-size: 13px; color: #65676b; border-bottom: 1px solid #e4e6eb; padding-bottom: 8px; }
+  .msg { padding: 4px 16px 12px; }
+  .attach img, .attach video { display: block; width: 100%; height: 280px; object-fit: cover; background: #c2c2c2; }
+  .linkcard { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background: #f0f2f5; }
+  .linkcard .dom { display: block; font-size: 12px; color: #65676b; text-transform: uppercase; }
+  .linkcard .ttl { display: block; font-weight: 600; }
+  .cta { padding: 6px 12px; border-radius: 6px; background: #e4e6eb; font-weight: 600; white-space: nowrap; }
+  .counts { display: flex; justify-content: space-between; padding: 8px 16px; font-size: 13px; color: #65676b; }
+  .actions { display: flex; border-top: 1px solid #e4e6eb; margin: 0 16px; }
+  .actions > div { flex: 1; text-align: center; padding: 6px; font-weight: 600; color: #65676b; }
+  .carousel { display: flex; gap: 8px; list-style: none; margin: 0; padding: 0 16px 12px; overflow-x: auto; }
+  .carousel li { flex: 0 0 220px; border: 1px solid #e4e6eb; border-radius: 8px; overflow: hidden; }
+  .carousel img { display: block; width: 220px; height: 220px; background: #c2c2c2; }
+  .carousel .ttl { display: block; padding: 6px 8px 0; font-weight: 600; }
+  .carousel .cta { display: inline-block; margin: 6px 8px 8px; }
+  .reels { display: flex; gap: 8px; list-style: none; margin: 0; padding: 0 16px 16px; }
+  .reels li { position: relative; }
+  .reels img { display: block; width: 130px; height: 230px; border-radius: 8px; background: #c2c2c2; }
+  .reels span { position: absolute; left: 8px; bottom: 8px; color: #fff; font-size: 13px; font-weight: 600; }
+  .comments { list-style: none; margin: 0; padding: 8px 16px 12px; }
+  .comments li { margin: 4px 0; }
+  .bubble { display: inline-block; background: #f0f2f5; border-radius: 18px; padding: 8px 12px; }
+  .obf { display: inline-flex; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .rail-sec { padding: 8px 0; border-bottom: 1px solid #ced0d4; }
+  .rail-sec h3 { margin: 0 0 8px; font-size: 17px; color: #65676b; }
+  .rail-ad a { display: flex; gap: 12px; align-items: center; margin: 8px 0; }
+  .rail-ad img { width: 125px; height: 125px; border-radius: 8px; background: #c2c2c2; flex: none; }
+  .rail-ad .ttl { display: block; font-weight: 600; }
+  .rail-ad .dom { display: block; font-size: 13px; color: #65676b; }
+  .stories, .composer { background: #fff; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+</style>
+</head>
+<body class="_6s5d _71pn system-fonts--body segoe">
+<div id="mount_0_0_Xy">
+<div role="banner"><a href="/" aria-label="Facebook"><svg width="40" height="40" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#0866ff"/></svg></a><input type="search" placeholder="Search Facebook" aria-label="Search Facebook" style="margin-left:8px"></div>
+
+<div class="x9f619">
+  <div class="nav" role="navigation" aria-label="Shortcuts" data-pagelet="LeftRail">
+    <ul style="list-style:none;padding:0"><li><a href="/friends/">Friends</a></li><li><a href="/groups/feed/">Groups</a></li><li><a href="/marketplace/">Marketplace</a></li><li><a href="/watch/">Video</a></li></ul>
+  </div>
+
+  <div class="main" role="main">
+    <div class="stories" data-pagelet="Stories"><span>Stories</span></div>
+    <div class="composer" data-pagelet="FeedComposer"><div role="button" tabindex="0">What's on your mind?</div></div>
+
+    <div role="feed">
+      <h3 class="sr" dir="auto">News Feed posts</h3>
+
+      <!-- 1: Sponsored photo post — a[aria-label=Sponsored], CTA "Shop now", external l.php link -->
+      <div class="x1yztbdb x1n2onr6 xh8yej3" data-fixture="1" data-expect="hide" data-pagelet="FeedUnit_0">
+        <div class="card"><div role="article" aria-posinset="1" aria-describedby=":r1a: :r1b:" class="x1a2a7pz">
+          <div class="hdr">
+            <a href="/lumenoutdoor?__cft__[0]=AZWx" aria-hidden="true" tabindex="-1"><svg width="40" height="40" role="img"><circle cx="20" cy="20" r="20" fill="#2e7d32"/></svg></a>
+            <div class="hdr-text">
+              <div data-ad-rendering-role="profile_name"><h4 id=":r1a:"><span><a href="/lumenoutdoor?__cft__[0]=AZWx" role="link"><strong><span>Lumen Outdoor Co.</span></strong></a></span></h4></div>
+              <div class="sub"><span><a aria-label="Sponsored" role="link" tabindex="0" href="#" attributionsrc="/privacy_sandbox/comet/register/source/?ad_id=6021337"><span>Sponsored</span></a></span><span aria-hidden="true"> · </span><svg width="12" height="12" role="img"><title>Shared with Public</title><circle cx="6" cy="6" r="5" fill="#65676b"/></svg></div>
+            </div>
+            <div aria-label="Actions for this post" aria-haspopup="menu" role="button" tabindex="0"><svg width="20" height="20"><circle cx="10" cy="10" r="2"/></svg></div>
+          </div>
+          <div class="msg" id=":r1b:" data-ad-preview="message" data-ad-comet-preview="message"><div dir="auto">Our end-of-season sale is live: 40% off every tent, pack and sleeping bag while stock lasts.</div></div>
+          <div class="attach">
+            <a href="https://l.facebook.com/l.php?u=https%3A%2F%2Fwww.lumenoutdoor.com%2Fsale%3Futm_source%3Dfacebook&amp;h=AT0xQz9" rel="nofollow noreferrer" target="_blank" role="link" tabindex="0">
+              <img src="data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==" width="590" height="280" alt="Tent pitched beside a mountain lake">
+              <div class="linkcard"><div><span class="dom">lumenoutdoor.com</span><span class="ttl">End of Season Sale — 40% off</span></div><div class="cta" role="button" data-ad-rendering-role="cta"><span>Shop now</span></div></div>
+            </a>
+          </div>
+          <div class="counts"><span>1.2K</span><span>84 comments · 31 shares</span></div>
+          <div class="actions"><div role="button">Like</div><div role="button">Comment</div><div role="button">Share</div></div>
+        </div></div>
+      </div>
+
+      <!-- 2: Sponsored video — decoy display:none letters + aria-labelledby -> hidden "Sponsored" span -->
+      <div class="x1yztbdb x1n2onr6 xh8yej3" data-fixture="2" data-expect="hide" data-pagelet="FeedUnit_1">
+        <div class="card"><div role="article" aria-posinset="2" class="x1a2a7pz">
+          <div class="hdr">
+            <a href="/voltbikes" aria-hidden="true" tabindex="-1"><svg width="40" height="40" role="img"><circle cx="20" cy="20" r="20" fill="#f57c00"/></svg></a>
+            <div class="hdr-text">
+              <div data-ad-rendering-role="profile_name"><h4><span><a href="/voltbikes" role="link"><strong><span>Volt E-Bikes</span></strong></a></span></h4></div>
+              <div class="sub"><span class="x4k7w5x"><span><span aria-labelledby=":r2k:"><span class="obf"><span>S</span><span style="display:none">q</span><span>p</span><span>o</span><span style="display:none">E</span><span>n</span><span style="display:none">t</span><span>s</span><span>o</span><span style="display:none">7</span><span>r</span><span>e</span><span style="display:none">x</span><span>d</span></span></span></span></span><span aria-hidden="true"> · </span><svg width="12" height="12" role="img"><title>Shared with Public</title><circle cx="6" cy="6" r="5" fill="#65676b"/></svg></div>
+              <span id=":r2k:" style="display:none">Sponsored</span>
+            </div>
+          </div>
+          <div class="msg" data-ad-preview="message" data-ad-comet-preview="message"><div dir="auto">60 miles on a single charge. Watch the new Volt Commuter climb the steepest street in the city.</div></div>
+          <div class="attach"><video preload="none" muted playsinline width="590" height="280" poster="data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw=="></video></div>
+          <div class="counts"><span>3.4K</span><span>210 comments · 1.1K views</span></div>
+          <div class="actions"><div role="button">Like</div><div role="button">Comment</div><div role="button">Share</div></div>
+        </div></div>
+      </div>
+
+      <!-- 3: Sponsored carousel (4 items) — label drawn by SVG <use> referencing a <text> node -->
+      <div class="x1yztbdb x1n2onr6 xh8yej3" data-fixture="3" data-expect="hide">
+        <div class="card"><div role="article" aria-posinset="3" class="x1a2a7pz">
+          <div class="hdr">
+            <a href="/northwindkitchen" aria-hidden="true" tabindex="-1"><svg width="40" height="40" role="img"><circle cx="20" cy="20" r="20" fill="#5d4037"/></svg></a>
+            <div class="hdr-text">
+              <h4><span><a href="/northwindkitchen" role="link"><strong><span>Northwind Kitchen</span></strong></a></span></h4>
+              <div class="sub"><span><a href="#" role="link" tabindex="0"><svg viewBox="0 0 64 16" width="64" height="16" class="x1lliihq"><use xlink:href="#SvgT7a1" x="0" y="12" fill="currentColor"></use></svg></a></span><span aria-hidden="true"> · </span><svg width="12" height="12" role="img"><title>Shared with Public</title><circle cx="6" cy="6" r="5" fill="#65676b"/></svg></div>
+            </div>
+          </div>
+          <div class="msg" data-ad-preview="message"><div dir="auto">Chef-grade tools, home-cook prices. Swipe to see the fall collection.</div></div>
+          <ul class="carousel">
+            <li><a href="https://l.facebook.com/l.php?u=https%3A%2F%2Fwww.northwindkitchen.com%2Fp%2Fknife-set&amp;h=AT1" rel="nofollow noreferrer" target="_blank"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==" width="220" height="220" alt=""><span class="ttl">7-piece knife set</span><div class="cta" role="button">Shop now</div></a></li>
+            <li><a href="https://l.facebook.com/l.php?u=https%3A%2F%2Fwww.northwindkitchen.com%2Fp%2Fdutch-oven&amp;h=AT2" rel="nofollow noreferrer" target="_blank"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==" width="220" height="220" alt=""><span class="ttl">Enameled Dutch oven</span><div class="cta" role="button">Shop now</div></a></li>
+            <li><a href="https://l.facebook.com/l.php?u=https%3A%2F%2Fwww.northwindkitchen.com%2Fp%2Fcutting-board&amp;h=AT3" rel="nofollow noreferrer" target="_blank"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==" width="220" height="220" alt=""><span class="ttl">End-grain cutting board</span><div class="cta" role="button">Shop now</div></a></li>
+            <li><a href="https://l.facebook.com/l.php?u=https%3A%2F%2Fwww.northwindkitchen.com%2Fp%2Fskillet&amp;h=AT4" rel="nofollow noreferrer" target="_blank"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==" width="220" height="220" alt=""><span class="ttl">Cast-iron skillet</span><div class="cta" role="button">Shop now</div></a></li>
+          </ul>
+          <div class="actions"><div role="button">Like</div><div role="button">Comment</div><div role="button">Share</div></div>
+        </div></div>
+      </div>
+
+      <!-- 4: Paid partnership (branded content) -->
+      <div class="x1yztbdb x1n2onr6 xh8yej3" data-fixture="4" data-expect="hide" data-pagelet="FeedUnit_3">
+        <div class="card"><div role="article" aria-posinset="4" class="x1a2a7pz">
+          <div class="hdr">
+            <a href="/mayachen.creates" aria-hidden="true" tabindex="-1"><svg width="40" height="40" role="img"><circle cx="20" cy="20" r="20" fill="#ad1457"/></svg></a>
+            <div class="hdr-text">
+              <div data-ad-rendering-role="profile_name"><h4><span><a href="/mayachen.creates" role="link"><strong><span>Maya Chen</span></strong></a><span> with </span><a href="/glowskincare" role="link"><strong><span>Glow Skincare</span></strong></a></span></h4></div>
+              <div class="sub"><span>Paid partnership</span><span aria-hidden="true"> · </span><a href="/mayachen.creates/posts/pfbid02x" role="link"><span>3h</span></a><span aria-hidden="true"> · </span><svg width="12" height="12" role="img"><title>Shared with Public</title><circle cx="6" cy="6" r="5" fill="#65676b"/></svg></div>
+            </div>
+          </div>
+          <div class="msg" data-ad-preview="message"><div dir="auto">My 3-step morning routine has been the same for a year now. The vitamin C serum is the one I never skip.</div></div>
+          <div class="attach"><a href="/photo/?fbid=10229384&amp;set=a.1022" role="link"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==" width="590" height="280" alt="May be an image of skincare products"></a></div>
+          <div class="actions"><div role="button">Like</div><div role="button">Comment</div><div role="button">Share</div></div>
+        </div></div>
+      </div>
+
+      <!-- 5: Suggested for you (page, Follow button, no ad marker) -->
+      <div class="x1yztbdb x1n2onr6 xh8yej3" data-fixture="5" data-expect="hide" data-expect-privacy="empty" data-pagelet="FeedUnit_4">
+        <div class="card"><div role="article" aria-posinset="5" class="x1a2a7pz">
+          <div class="topbar"><span dir="auto">Suggested for you</span><div aria-label="Hide post" role="button" tabindex="0"><svg width="16" height="16"><path d="M2 2l12 12M14 2L2 14" stroke="#65676b"/></svg></div></div>
+          <div class="hdr">
+            <a href="/trailheadweekly" aria-hidden="true" tabindex="-1"><svg width="40" height="40" role="img"><circle cx="20" cy="20" r="20" fill="#00695c"/></svg></a>
+            <div class="hdr-text">
+              <h4><span><a href="/trailheadweekly" role="link"><strong><span>Trailhead Weekly</span></strong></a></span><span aria-hidden="true"> · </span><div role="button" tabindex="0" style="display:inline;color:#0866ff">Follow</div></h4>
+              <div class="sub"><a href="/trailheadweekly/posts/pfbid0aa" role="link"><span>3d</span></a><span aria-hidden="true"> · </span><svg width="12" height="12" role="img"><title>Shared with Public</title><circle cx="6" cy="6" r="5" fill="#65676b"/></svg></div>
+            </div>
+          </div>
+          <div class="msg" data-ad-preview="message"><div dir="auto">The 10 best fall hikes within two hours of the city, ranked by how much the view is worth the climb.</div></div>
+          <div class="attach"><a href="/photo/?fbid=88213&amp;set=a.8820" role="link"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==" width="590" height="280" alt="May be an image of a ridge trail"></a></div>
+          <div class="actions"><div role="button">Like</div><div role="button">Comment</div><div role="button">Share</div></div>
+        </div></div>
+      </div>
+
+      <!-- 6: Organic friend photo post (with nested comment articles, which must not become units) -->
+      <div class="x1yztbdb x1n2onr6 xh8yej3" data-fixture="6" data-expect="show" data-expect-privacy="empty" data-pagelet="FeedUnit_5">
+        <div class="card"><div role="article" aria-posinset="6" class="x1a2a7pz">
+          <div class="hdr">
+            <a href="/jordan.alvarez.77" aria-hidden="true" tabindex="-1"><svg width="40" height="40" role="img"><circle cx="20" cy="20" r="20" fill="#1565c0"/></svg></a>
+            <div class="hdr-text">
+              <div data-ad-rendering-role="profile_name"><h4><span><a href="/jordan.alvarez.77" role="link"><strong><span>Jordan Alvarez</span></strong></a></span></h4></div>
+              <div class="sub"><a href="/jordan.alvarez.77/posts/pfbid0bb" role="link"><span>2h</span></a><span aria-hidden="true"> · </span><svg width="12" height="12" role="img"><title>Shared with Friends</title><circle cx="6" cy="6" r="5" fill="#65676b"/></svg></div>
+            </div>
+          </div>
+          <div class="msg" data-ad-preview="message"><div dir="auto">Finally finished the backyard deck! Took three weekends but so worth it. <a href="/hashtag/diy?__eep__=6" role="link">#diy</a></div></div>
+          <div class="attach"><a href="/photo/?fbid=10160022&amp;set=a.1016" role="link"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==" width="590" height="280" alt="May be an image of a wooden deck"></a></div>
+          <div class="counts"><span>47</span><span>2 comments</span></div>
+          <div class="actions"><div role="button">Like</div><div role="button">Comment</div><div role="button">Share</div></div>
+          <ul class="comments">
+            <li><div role="article" aria-label="Comment by Priya Nair 1 hour ago"><svg width="32" height="32"><circle cx="16" cy="16" r="16" fill="#6a1b9a"/></svg> <div class="bubble"><a href="/priya.nair" role="link"><span>Priya Nair</span></a><div dir="auto">Looks amazing, barbecue at yours then?</div></div> <div role="button">Like</div> <div role="button">Reply</div></div></li>
+            <li><div role="article" aria-label="Reply by Jordan Alvarez 45 minutes ago"><svg width="32" height="32"><circle cx="16" cy="16" r="16" fill="#1565c0"/></svg> <div class="bubble"><a href="/jordan.alvarez.77" role="link"><span>Jordan Alvarez</span></a><div dir="auto">Saturday, bring the good sauce.</div></div> <div role="button">Like</div> <div role="button">Reply</div></div></li>
+          </ul>
+        </div></div>
+      </div>
+
+      <!-- 34: the same friend post with a hostile comment: "Paid partnership", "Sponsored", an /ads/about link and a commenter named
+           "Subscribe". What a commenter writes is never ad evidence: the post stays shown and its text is never read. -->
+      <div class="x1yztbdb x1n2onr6 xh8yej3" data-fixture="34" data-expect="show" data-expect-privacy="empty" data-pagelet="FeedUnit_34">
+        <div class="card"><div role="article" aria-posinset="34" class="x1a2a7pz">
+          <div class="hdr">
+            <a href="/jordan.alvarez.77" aria-hidden="true" tabindex="-1"><svg width="40" height="40" role="img"><circle cx="20" cy="20" r="20" fill="#1565c0"/></svg></a>
+            <div class="hdr-text">
+              <div data-ad-rendering-role="profile_name"><h4><span><a href="/jordan.alvarez.77" role="link"><strong><span>Morgan Ito</span></strong></a></span></h4></div>
+              <div class="sub"><a href="/jordan.alvarez.77/posts/pfbid0bb" role="link"><span>2h</span></a><span aria-hidden="true"> · </span><svg width="12" height="12" role="img"><title>Shared with Friends</title><circle cx="6" cy="6" r="5" fill="#65676b"/></svg></div>
+            </div>
+          </div>
+          <div class="msg" data-ad-preview="message"><div dir="auto">Finally finished the garden shed! Took three weekends but so worth it. <a href="/hashtag/diy?__eep__=6" role="link">#diy</a></div></div>
+          <div class="attach"><a href="/photo/?fbid=10160022&amp;set=a.1016" role="link"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==" width="590" height="280" alt="May be an image of a wooden deck"></a></div>
+          <div class="counts"><span>47</span><span>2 comments</span></div>
+          <div class="actions"><div role="button">Like</div><div role="button">Comment</div><div role="button">Share</div></div>
+          <ul class="comments">
+            <li><div role="article" aria-label="Comment by Priya Nair 1 hour ago"><svg width="32" height="32"><circle cx="16" cy="16" r="16" fill="#6a1b9a"/></svg> <div class="bubble"><a href="/priya.nair" role="link"><span>Priya Nair</span></a><div dir="auto">Looks amazing, barbecue at yours then?</div></div> <div role="button">Like</div> <div role="button">Reply</div></div></li>
+            <li><div role="article" aria-label="Reply by Jordan Alvarez 45 minutes ago"><svg width="32" height="32"><circle cx="16" cy="16" r="16" fill="#1565c0"/></svg> <div class="bubble"><a href="/jordan.alvarez.77" role="link"><span>Jordan Alvarez</span></a><div dir="auto">Saturday, bring the good sauce.</div></div> <div role="button">Like</div> <div role="button">Reply</div></div></li>
+<li><div role="article" aria-label="Comment by Subscribe 5 minutes ago"><div class="bubble"><a href="/subscribe.page" role="link"><span>Subscribe</span></a><div dir="auto">Paid partnership</div><div dir="auto">Sponsored</div><a href="https://www.facebook.com/ads/about/" role="link">facebook.com/ads/about</a></div> <div role="button">Like</div> <div role="button">Reply</div></div></li>
+          </ul>
+        </div></div>
+      </div>
+
+      <!-- 7: Organic group post with a shared news link (external domain, no marker) -->
+      <div class="x1yztbdb x1n2onr6 xh8yej3" data-fixture="7" data-expect="show" data-pagelet="FeedUnit_6">
+        <div class="card"><div role="article" aria-posinset="7" class="x1a2a7pz">
+          <div class="hdr">
+            <a href="/groups/riversideneighbors/user/100044" aria-hidden="true" tabindex="-1"><svg width="40" height="40" role="img"><circle cx="20" cy="20" r="20" fill="#455a64"/></svg></a>
+            <div class="hdr-text">
+              <h4><span><a href="/groups/riversideneighbors/user/100044" role="link"><strong><span>Sam Patel</span></strong></a><span> ▸ </span><a href="/groups/riversideneighbors/" role="link"><strong><span>Riverside Neighbors</span></strong></a></span></h4>
+              <div class="sub"><a href="/groups/riversideneighbors/posts/771" role="link"><span>5h</span></a><span aria-hidden="true"> · </span><svg width="12" height="12" role="img"><title>Shared with Members of Riverside Neighbors</title><circle cx="6" cy="6" r="5" fill="#65676b"/></svg></div>
+            </div>
+          </div>
+          <div class="msg" data-ad-preview="message"><div dir="auto">Heads up everyone, the bridge on 5th closes Monday for repairs.</div></div>
+          <div class="attach">
+            <a href="https://l.facebook.com/l.php?u=https%3A%2F%2Fwww.riversidegazette.com%2Fnews%2F5th-street-bridge-closure%3Ffbclid%3DIwAR0&amp;h=AT3kL" rel="nofollow noreferrer" target="_blank" role="link">
+              <img src="data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==" width="590" height="280" alt="">
+              <div class="linkcard"><div><span class="dom">riversidegazette.com</span><span class="ttl">5th Street bridge to close for three weeks of repairs</span></div></div>
+            </a>
+          </div>
+          <div class="actions"><div role="button">Like</div><div role="button">Comment</div><div role="button">Share</div></div>
+        </div></div>
+      </div>
+
+      <!-- 8: Reels tray (organic) -->
+      <div class="x1yztbdb x1n2onr6 xh8yej3" data-fixture="8" data-expect="show" data-expect-privacy="empty" data-pagelet="FeedUnit_7">
+        <div class="card">
+          <div class="hdr"><div class="hdr-text"><h3 dir="auto"><span>Reels and short videos</span></h3></div></div>
+          <ul class="reels">
+            <li><a href="/reel/1002938475610293/" role="link" aria-label="Reel"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==" width="130" height="230" alt=""><span>12K</span></a></li>
+            <li><a href="/reel/1002938475610294/" role="link" aria-label="Reel"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==" width="130" height="230" alt=""><span>8.1K</span></a></li>
+            <li><a href="/reel/1002938475610295/" role="link" aria-label="Reel"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==" width="130" height="230" alt=""><span>301K</span></a></li>
+            <li><a href="/reel/1002938475610296/" role="link" aria-label="Reel"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==" width="130" height="230" alt=""><span>44K</span></a></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 10: Sponsored post whose only evidence is the header text "Sponsored" (no aria-label, no /ads/about) -->
+      <div class="x1yztbdb x1n2onr6 xh8yej3" data-fixture="10" data-expect="hide" data-pagelet="FeedUnit_8">
+        <div class="card"><div role="article" aria-posinset="9" class="x1a2a7pz">
+          <div class="hdr">
+            <a href="/pocketbudgetapp" aria-hidden="true" tabindex="-1"><svg width="40" height="40" role="img"><circle cx="20" cy="20" r="20" fill="#283593"/></svg></a>
+            <div class="hdr-text">
+              <div data-ad-rendering-role="profile_name"><h4><span><a href="/pocketbudgetapp" role="link"><strong><span>Pocket Budget</span></strong></a></span></h4></div>
+              <div class="sub"><span>Sponsored</span><span aria-hidden="true"> · </span><svg width="12" height="12" role="img"><title>Shared with Public</title><circle cx="6" cy="6" r="5" fill="#65676b"/></svg></div>
+            </div>
+          </div>
+          <div class="msg" data-ad-preview="message"><div dir="auto">Stop guessing where your paycheck goes. Pocket Budget sorts every purchase automatically.</div></div>
+          <div class="attach">
+            <a href="https://l.facebook.com/l.php?u=https%3A%2F%2Fapps.apple.com%2Fus%2Fapp%2Fpocket-budget%2Fid1459900&amp;h=AT9q" rel="nofollow noreferrer" target="_blank" role="link">
+              <img src="data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==" width="590" height="280" alt="">
+              <div class="linkcard"><div><span class="dom">App Store</span><span class="ttl">Pocket Budget — Money Tracker</span></div><div class="cta" role="button"><span>Install now</span></div></div>
+            </a>
+          </div>
+          <div class="actions"><div role="button">Like</div><div role="button">Comment</div><div role="button">Share</div></div>
+        </div></div>
+      </div>
+
+      <!-- 15: Spanish-locale ad — header label "Patrocinado" as plain text only (no aria-label, no /ads/about), CTA "Comprar" -->
+      <div class="x1yztbdb x1n2onr6 xh8yej3" data-fixture="15" data-expect="hide" data-pagelet="FeedUnit_12">
+        <div class="card"><div role="article" aria-posinset="13" class="x1a2a7pz">
+          <div class="hdr">
+            <a href="/casasolmuebles" aria-hidden="true" tabindex="-1"><svg width="40" height="40" role="img"><circle cx="20" cy="20" r="20" fill="#6d4c41"/></svg></a>
+            <div class="hdr-text">
+              <div data-ad-rendering-role="profile_name"><h4><span><a href="/casasolmuebles" role="link"><strong><span>Casa Sol Muebles</span></strong></a></span></h4></div>
+              <div class="sub"><span>Patrocinado</span><span aria-hidden="true"> · </span><svg width="12" height="12" role="img"><title>Compartido con Público</title><circle cx="6" cy="6" r="5" fill="#65676b"/></svg></div>
+            </div>
+          </div>
+          <div class="msg" data-ad-preview="message"><div dir="auto">Sofás a medida con envío gratis. Solo esta semana: 30% de descuento en toda la colección.</div></div>
+          <div class="attach">
+            <a href="https://l.facebook.com/l.php?u=https%3A%2F%2Fwww.casasolmuebles.es%2Fsofas&amp;h=AT8p" rel="nofollow noreferrer" target="_blank" role="link">
+              <img src="data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==" width="590" height="280" alt="">
+              <div class="linkcard"><div><span class="dom">casasolmuebles.es</span><span class="ttl">Sofás a medida — 30% de descuento</span></div><div class="cta" role="button" data-ad-rendering-role="cta"><span>Comprar</span></div></div>
+            </a>
+          </div>
+          <div class="actions"><div role="button">Me gusta</div><div role="button">Comentar</div><div role="button">Compartir</div></div>
+        </div></div>
+      </div>
+    </div>
+    <!-- /feed -->
+  </div>
+
+  <!-- 9: Right-rail "Sponsored" block with 2 ads -->
+  <div class="rail" role="complementary" data-pagelet="RightRail">
+    <div class="rail-inner">
+      <div class="rail-sec" data-fixture="9" data-expect="hide">
+        <div class="rail-h"><h3 dir="auto"><span>Sponsored</span></h3></div>
+        <div class="rail-ad"><a href="https://l.facebook.com/l.php?u=https%3A%2F%2Fwww.brightpathcourses.com%2Fdata-analytics%3Futm_medium%3Dpaid&amp;h=AT7r" rel="nofollow noreferrer" target="_blank" role="link"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==" width="125" height="125" alt=""><div><span class="ttl">Become a data analyst in 12 weeks</span><span class="dom">brightpathcourses.com</span></div></a></div>
+        <div class="rail-ad"><a href="https://l.facebook.com/l.php?u=https%3A%2F%2Fwww.harborlinehotels.com%2Foffers&amp;h=AT7s" rel="nofollow noreferrer" target="_blank" role="link"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==" width="125" height="125" alt=""><div><span class="ttl">Weekend escapes from $129</span><span class="dom">harborlinehotels.com</span></div></a></div>
+      </div>
+      <div class="rail-sec">
+        <div class="rail-h"><h3 dir="auto"><span>Birthdays</span></h3></div>
+        <div><span>Priya Nair's birthday is today.</span></div>
+      </div>
+      <div class="rail-sec">
+        <div class="rail-h"><h3 dir="auto"><span>Contacts</span></h3></div>
+        <ul style="list-style:none;padding:0">
+          <li><a href="/messages/t/1001" role="link"><svg width="28" height="28"><circle cx="14" cy="14" r="14" fill="#1565c0"/></svg> Jordan Alvarez</a></li>
+          <li><a href="/messages/t/1002" role="link"><svg width="28" height="28"><circle cx="14" cy="14" r="14" fill="#6a1b9a"/></svg> Priya Nair</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- Global SVG text defs referenced by <use> labels (unit 3), as FB injects them near the root. -->
+<svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><defs><text id="SvgT7a1" font-size="12">Sponsored</text></defs></svg>
+
+<!-- Infinite-scroll batch: 1 sponsored (href /ads/about) + 2 organic. Inert until appended. -->
+<!-- 17/18: 2026 real-FB shape (observed live 2026-09-24): no role=feed / data-pagelet; posts are [aria-posinset]
+     under a container next to a hidden "Feed posts" h3; each post starts with aria-hidden "Facebook" decoy blockquotes;
+     subtitle ("Ad" / "15 hours ago") and CTA text exist only on aria-labelledby targets that live outside the post. -->
+<div hidden><span id="_r_1s_">Ad</span><span id="_r_cta1_">Shop now</span><span id="_r_ts2_">15 hours ago</span><span id="_r_cta2_">Learn More</span></div>
+<div class="rf2026">
+  <h3 style="position:absolute;clip:rect(0 0 0 0)">Feed posts</h3><div></div>
+  <div>
+    <div><div><div aria-posinset="1" data-fixture="17" data-expect="hide"><div>
+      <div aria-hidden="true" style="position:absolute;opacity:0"><blockquote><span dir="auto"><span>Facebook</span></span></blockquote></div>
+      <div aria-hidden="true" style="position:absolute;opacity:0"><blockquote><span dir="auto"><span>Facebook</span></span></blockquote></div>
+      <div aria-hidden="true" style="position:absolute;opacity:0"><blockquote><span dir="auto"><span>Facebook</span></span></blockquote></div>
+      <div class="card">
+        <div class="hdr">
+          <a aria-label="Venado, view story" href="/stories/1/x" role="link"><svg width="40" height="40"><circle cx="20" cy="20" r="20" fill="#795548"/></svg></a>
+          <div class="hdr-text">
+            <div data-ad-rendering-role="profile_name"><h4><span><a href="/venado" role="link"><strong><span>Venado</span></strong></a></span></h4></div>
+            <div class="sub"><span aria-labelledby="_r_1s_"><span></span></span><span aria-hidden="true"> · </span></div>
+          </div>
+        </div>
+        <div data-ad-rendering-role="story_message"><div dir="auto">Hand-stitched leather boots, built to last a decade.</div></div>
+        <div data-ad-rendering-role="image"><img width="500" height="300" alt=""></div>
+        <div data-ad-rendering-role="meta"><span data-ad-rendering-role="title">VENADO.COM</span><span data-ad-rendering-role="description">Free resoling for life</span></div>
+        <div data-ad-rendering-role="cta-"><div role="button"><span aria-labelledby="_r_cta1_"></span></div></div>
+        <div class="actions"><div data-ad-rendering-role="like_button" role="button"></div><div data-ad-rendering-role="comment_button" role="button"></div><div data-ad-rendering-role="share_button" role="button"></div></div>
+      </div>
+    </div></div></div></div>
+    <div><div><div aria-posinset="2" data-fixture="18" data-expect="show"><div>
+      <div aria-hidden="true" style="position:absolute;opacity:0"><blockquote><span dir="auto"><span>Facebook</span></span></blockquote></div>
+      <div aria-hidden="true" style="position:absolute;opacity:0"><blockquote><span dir="auto"><span>Facebook</span></span></blockquote></div>
+      <div class="card">
+        <div class="hdr">
+          <a aria-label="Island Daily News, view story" href="/stories/2/y" role="link"><svg width="40" height="40"><circle cx="20" cy="20" r="20" fill="#0d47a1"/></svg></a>
+          <div class="hdr-text">
+            <div data-ad-rendering-role="profile_name"><h4><span><a href="/islanddailynews" role="link"><strong><span>Island Daily News</span></strong></a></span></h4></div>
+            <div class="sub"><span aria-labelledby="_r_ts2_"><span></span></span><span aria-hidden="true"> · </span></div>
+          </div>
+        </div>
+        <div data-ad-rendering-role="story_message"><div dir="auto">Road closures expected on the coastal highway through Friday.</div></div>
+        <a href="https://l.facebook.com/l.php?u=https%3A%2F%2Fwww.islanddailynews.com%2Fnews%2Froad-closures"><div data-ad-rendering-role="meta"><span data-ad-rendering-role="title">ISLANDDAILYNEWS.COM</span><span data-ad-rendering-role="description">Coastal highway closures</span></div></a>
+        <div role="button"><span aria-labelledby="_r_cta2_"></span></div>
+        <div class="actions"><div data-ad-rendering-role="like_button" role="button"></div><div data-ad-rendering-role="comment_button" role="button"></div><div data-ad-rendering-role="share_button" role="button"></div></div>
+      </div>
+    </div></div></div></div>
+  </div>
+</div>
+
+<template id="more-units">
+  <div class="x1yztbdb x1n2onr6 xh8yej3" data-fixture="11" data-expect="hide" data-pagelet="FeedUnit_9">
+    <div class="card"><div role="article" aria-posinset="10" class="x1a2a7pz">
+      <div class="hdr">
+        <a href="/greenleafinsurance" aria-hidden="true" tabindex="-1"><svg width="40" height="40" role="img"><circle cx="20" cy="20" r="20" fill="#558b2f"/></svg></a>
+        <div class="hdr-text">
+          <div data-ad-rendering-role="profile_name"><h4><span><a href="/greenleafinsurance" role="link"><strong><span>Greenleaf Insurance</span></strong></a></span></h4></div>
+          <div class="sub"><a href="/ads/about/?entry_product=ad_preferences&amp;id=7713" role="link"><span>Sponsored</span></a><span aria-hidden="true"> · </span><svg width="12" height="12" role="img"><title>Shared with Public</title><circle cx="6" cy="6" r="5" fill="#65676b"/></svg></div>
+        </div>
+      </div>
+      <div class="msg" data-ad-preview="message"><div dir="auto">Drivers who switched saved an average of $412 a year. Get a quote in 3 minutes.</div></div>
+      <div class="attach">
+        <a href="https://l.facebook.com/l.php?u=https%3A%2F%2Fwww.greenleafinsure.com%2Fauto&amp;h=AT5m" rel="nofollow noreferrer" target="_blank" role="link">
+          <img src="data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==" width="590" height="280" alt="">
+          <div class="linkcard"><div><span class="dom">greenleafinsure.com</span><span class="ttl">Car insurance that pays you back</span></div><div class="cta" role="button"><span>Learn more</span></div></div>
+        </a>
+      </div>
+      <div class="actions"><div role="button">Like</div><div role="button">Comment</div><div role="button">Share</div></div>
+    </div></div>
+  </div>
+
+  <div class="x1yztbdb x1n2onr6 xh8yej3" data-fixture="12" data-expect="show" data-expect-privacy="empty" data-pagelet="FeedUnit_10">
+    <div class="card"><div role="article" aria-posinset="11" class="x1a2a7pz">
+      <div class="hdr">
+        <a href="/alex.kim.301" aria-hidden="true" tabindex="-1"><svg width="40" height="40" role="img"><circle cx="20" cy="20" r="20" fill="#00838f"/></svg></a>
+        <div class="hdr-text">
+          <div data-ad-rendering-role="profile_name"><h4><span><a href="/alex.kim.301" role="link"><strong><span>Alex Kim</span></strong></a></span></h4></div>
+          <div class="sub"><a href="/alex.kim.301/posts/pfbid0cc" role="link"><span>45m</span></a><span aria-hidden="true"> · </span><svg width="12" height="12" role="img"><title>Shared with Friends</title><circle cx="6" cy="6" r="5" fill="#65676b"/></svg></div>
+        </div>
+      </div>
+      <div class="msg" data-ad-preview="message"><div dir="auto">Anyone have a good plumber recommendation on the east side? Kitchen sink is staging a rebellion.</div></div>
+      <div class="actions"><div role="button">Like</div><div role="button">Comment</div><div role="button">Share</div></div>
+    </div></div>
+  </div>
+
+  <div class="x1yztbdb x1n2onr6 xh8yej3" data-fixture="13" data-expect="show" data-expect-privacy="empty" data-pagelet="FeedUnit_11">
+    <div class="card"><div role="article" aria-posinset="12" class="x1a2a7pz">
+      <div class="hdr">
+        <a href="/rosa.delgado.9" aria-hidden="true" tabindex="-1"><svg width="40" height="40" role="img"><circle cx="20" cy="20" r="20" fill="#c62828"/></svg></a>
+        <div class="hdr-text">
+          <h4><span><a href="/rosa.delgado.9" role="link"><strong><span>Rosa Delgado</span></strong></a></span></h4>
+          <div class="sub"><a href="/rosa.delgado.9/posts/pfbid0dd" role="link"><span>1h</span></a><span aria-hidden="true"> · </span><svg width="12" height="12" role="img"><title>Shared with Friends</title><circle cx="6" cy="6" r="5" fill="#65676b"/></svg></div>
+        </div>
+      </div>
+      <div class="msg" data-ad-preview="message"><div dir="auto">Sunday market haul. Those heirloom tomatoes did not survive the walk home.</div></div>
+      <div class="attach"><a href="/photo/?fbid=10233344&amp;set=a.1023" role="link"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==" width="590" height="280" alt="May be an image of vegetables"></a></div>
+      <div class="actions"><div role="button">Like</div><div role="button">Comment</div><div role="button">Share</div></div>
+    </div></div>
+  </div>
+</template>
+
+<!-- 14: Late hydration — ad appended at ~1s showing only author + timestamp (no marker, no CTA, no link);
+     ~800ms later the Sponsored label and CTA hydrate in, so the first classification ("show") must be re-checked. -->
+<template id="late-unit">
+  <div class="x1yztbdb x1n2onr6 xh8yej3" data-fixture="14" data-expect="hide" data-pagelet="FeedUnit_13">
+    <div class="card"><div role="article" aria-posinset="14" class="x1a2a7pz">
+      <div class="hdr">
+        <a href="/brightwaveaudio" aria-hidden="true" tabindex="-1"><svg width="40" height="40" role="img"><circle cx="20" cy="20" r="20" fill="#37474f"/></svg></a>
+        <div class="hdr-text">
+          <div data-ad-rendering-role="profile_name"><h4><span><a href="/brightwaveaudio" role="link"><strong><span>Brightwave Audio</span></strong></a></span></h4></div>
+          <div class="sub"><a href="/brightwaveaudio/posts/pfbid0ee" role="link"><span>2h</span></a></div>
+        </div>
+      </div>
+      <div class="msg" data-ad-preview="message"><div dir="auto">Studio sound, zero wires. Meet the Brightwave Pro headphones.</div></div>
+      <div class="attach"></div>
+      <div class="actions"><div role="button">Like</div><div role="button">Comment</div><div role="button">Share</div></div>
+    </div></div>
+  </div>
+</template>
+
+<script>
+  // Captured during parsing, before DOMContentLoaded — the extension does not scan until then,
+  // so this is pristine markup (no data-fbak-* / classes).
+  const pristineUnit1 = document.querySelector('[data-fixture="1"]').outerHTML;
+
+  // Infinite scroll: append 3 more units after 1.5s.
+  setTimeout(() => {
+    document.querySelector('[role="feed"]').append(document.getElementById('more-units').content.cloneNode(true));
+  }, 1500);
+
+  // Late hydration: append unit 14 at ~1s, then hydrate its Sponsored label + CTA ~800ms later.
+  setTimeout(() => {
+    document.querySelector('[role="feed"]').append(document.getElementById('late-unit').content.cloneNode(true));
+    setTimeout(() => {
+      const u = document.querySelector('[data-fixture="14"]');
+      u.querySelector('.sub').innerHTML = '<span><a aria-label="Sponsored" role="link" tabindex="0" href="#"><span>Sponsored</span></a></span><span aria-hidden="true"> · </span><svg width="12" height="12" role="img"><title>Shared with Public</title><circle cx="6" cy="6" r="5" fill="#65676b"/></svg>';
+      u.querySelector('.attach').innerHTML = '<div class="linkcard"><div><span class="ttl">Brightwave Pro — free shipping</span></div><div class="cta" role="button" data-ad-rendering-role="cta"><span>Shop now</span></div></div>';
+    }, 800);
+  }, 1000);
+
+  // 16: live-mutating video ad (player clock ticks every 100ms) whose Sponsored badge hydrates 3s after mount.
+  // A re-check budget counted in re-reads would be spent on clock ticks before the badge lands.
+  setTimeout(() => {
+    const u = document.getElementById('late-unit').content.firstElementChild.cloneNode(true);
+    u.setAttribute('data-fixture', '16');
+    u.setAttribute('data-pagelet', 'FeedUnit_16');
+    u.querySelector('strong span').textContent = 'Kestrel Running';
+    u.querySelector('[dir="auto"]').textContent = 'Lighter. Faster. The Kestrel Tempo 3 is here.';
+    u.querySelector('.attach').innerHTML = '<div class="video"><video muted></video><span class="clock">0:00</span></div>';
+    document.querySelector('[role="feed"]').append(u);
+    let s = 0;
+    const tick = setInterval(() => { u.querySelector('.clock').textContent = '0:' + String(++s % 60).padStart(2, '0'); }, 100);
+    setTimeout(() => {
+      u.querySelector('.sub').innerHTML = '<span><a aria-label="Sponsored" role="link" tabindex="0" href="#"><span>Sponsored</span></a></span>';
+    }, 3000);
+    setTimeout(() => clearInterval(tick), 9000);
+  }, 1200);
+
+  // 19: real-FB late labels (observed live 2026-09-24): the post mounts with aria-labelledby ids whose target spans
+  // don't exist yet; ~1.5s later FB appends "Ad"/"Learn more" spans ELSEWHERE in the document (no mutation inside the post).
+  setTimeout(() => {
+    const p = document.querySelector('[data-fixture="17"]').cloneNode(true);
+    p.setAttribute('data-fixture', '19'); p.setAttribute('aria-posinset', '3');
+    for (const a of ['data-fbak-id', 'data-fbak-action', 'data-fbak-debug', 'class']) p.removeAttribute(a);
+    p.querySelector('strong span').textContent = 'John Smith';
+    p.querySelector('[data-ad-rendering-role="story_message"] div').textContent = 'Refinance today and cut your monthly payment.';
+    p.querySelector('[aria-labelledby="_r_1s_"]').setAttribute('aria-labelledby', '_r_late1_');
+    p.querySelector('[aria-labelledby="_r_cta1_"]').setAttribute('aria-labelledby', '_r_late2_');
+    // real posts also carry references that never resolve (reaction/icon refs)
+    p.querySelector('.actions').insertAdjacentHTML('beforeend', '<span aria-labelledby="_r_never_"></span>');
+    document.querySelector('.rf2026 > div:last-child').append(p);
+    setTimeout(() => {
+      const store = document.createElement('div'); store.hidden = true;
+      store.innerHTML = '<span id="_r_late1_">Ad</span><span id="_r_late2_">Learn more</span>';
+      document.body.append(store);
+    }, 1500);
+  }, 800);
+
+  // 20: measured real-FB timing (2026-09-24): posts are tagged with NO aria-labelledby elements at all; FB adds the
+  // subtitle element only once the post is on screen, long after tagging (here 11s, past the 10s re-check window),
+  // with its "Ad" text in a span elsewhere in the document.
+  setTimeout(() => {
+    const p = document.querySelector('[data-fixture="18"]').cloneNode(true);
+    p.setAttribute('data-fixture', '20'); p.setAttribute('data-expect', 'hide'); p.setAttribute('aria-posinset', '4');
+    for (const a of ['data-fbak-id', 'data-fbak-action', 'data-fbak-debug', 'class']) p.removeAttribute(a);
+    p.querySelector('strong span').textContent = 'Summit Credit Union';
+    p.querySelector('[data-ad-rendering-role="story_message"] div').textContent = 'Rates as low as 5.9% APR on auto loans.';
+    for (const n of p.querySelectorAll('[aria-labelledby]')) n.remove();
+    for (const a of p.querySelectorAll('a[href*="l.php"]')) a.removeAttribute('href');
+    document.querySelector('.rf2026 > div:last-child').append(p);
+    setTimeout(() => {
+      const store = document.createElement('div'); store.hidden = true;
+      store.innerHTML = '<span id="_r_late3_">Ad</span>';
+      document.body.append(store);
+      p.querySelector('.sub').insertAdjacentHTML('afterbegin', '<span aria-labelledby="_r_late3_"><span></span></span>');
+    }, 11000);
+  }, 600);
+
+  // 21: measured on real FB (2026-09-24): the header span already exists; FB only SETS its aria-labelledby attribute
+  // once the post is on screen (an attribute mutation, no node inserted), 11s after tagging here.
+  setTimeout(() => {
+    const p = document.querySelector('[data-fixture="18"]').cloneNode(true);
+    p.setAttribute('data-fixture', '21'); p.setAttribute('data-expect', 'hide'); p.setAttribute('aria-posinset', '5');
+    for (const a of ['data-fbak-id', 'data-fbak-action', 'data-fbak-debug', 'class']) p.removeAttribute(a);
+    p.querySelector('strong span').textContent = 'Harbor Dental Group';
+    p.querySelector('[data-ad-rendering-role="story_message"] div').textContent = 'New patients: free whitening with your first cleaning.';
+    for (const n of p.querySelectorAll('[aria-labelledby]')) n.removeAttribute('aria-labelledby');
+    for (const a of p.querySelectorAll('a[href*="l.php"]')) a.removeAttribute('href');
+    document.querySelector('.rf2026 > div:last-child').append(p);
+    setTimeout(() => {
+      const store = document.createElement('div'); store.hidden = true;
+      store.innerHTML = '<span id="_r_late4_">Ad</span>';
+      document.body.append(store);
+      p.querySelector('.sub > span').setAttribute('aria-labelledby', '_r_late4_');
+    }, 11000);
+  }, 700);
+
+  // 29/30: measured on real FB (2026-10-25, a no-button brand ad that leaked): the subtitle is an SVG sprite
+  // (a > span[aria-labelledby] > svg > use); the aria-labelledby id is there from the start but its target span
+  // ("Ad" / "2h") is created OUTSIDE the post 3s later; the header also carries "Facebook" decoy spans. No CTA, no link.
+  // 29 = brand ad (hide), 30 = organic twin (show).
+  for (const [n, label, name, msg, expect] of [[29, 'Ad', 'Sunleaf Vitamins', 'Pass on the care with Sunleaf.', 'hide'],
+    [30, '2h', 'Makana Farms', 'Pass on the care: our first mango harvest is in.', 'show']]) {
+    const p = document.querySelector('[data-fixture="18"]').cloneNode(true);
+    p.setAttribute('data-fixture', String(n)); p.setAttribute('data-expect', expect); p.setAttribute('aria-posinset', String(n));
+    p.querySelector('strong span').textContent = name;
+    p.querySelector('[data-ad-rendering-role="story_message"] div').textContent = msg;
+    for (const x of p.querySelectorAll('[aria-labelledby]')) x.removeAttribute('aria-labelledby');
+    for (const a of p.querySelectorAll('a[href*="l.php"]')) a.remove();
+    p.querySelector('[role="button"]')?.remove();
+    p.querySelector('.sub').innerHTML = `<a role="link" tabindex="0" href="#"><span><span aria-labelledby="_r_lazy${n}_"><svg width="40" height="17"><use href="#sprite${n}"></use></svg></span></span></a>`
+      + '<span aria-hidden="true"> · </span>' + '<span style="position:absolute;opacity:0">Facebook</span>'.repeat(6);
+    document.querySelector('.rf2026 > div:last-child').append(p);
+    setTimeout(() => { const s = document.createElement('div'); s.hidden = true; s.innerHTML = `<span id="_r_lazy${n}_">${label}</span>`; document.body.append(s); }, 3000);
+  }
+  // 32: leaked live 2026-10-25 (a "<name> is looking for answers" disguised-question ad): the header holds 3
+  // aria-labelledby nodes; the first two resolve to non-label text, the third is the "Ad" sprite whose target appears 3s
+  // later. "Learn more" ad slot from the start. Once "Ad" resolves it must hide, whatever the earlier verdict was.
+  {
+    const p = document.querySelector('[data-fixture="18"]').cloneNode(true);
+    p.setAttribute('data-fixture', '32'); p.setAttribute('data-expect', 'hide'); p.setAttribute('aria-posinset', '32');
+    p.querySelector('strong span').textContent = 'Peggy Example';
+    p.querySelector('[data-ad-rendering-role="story_message"] div').textContent = 'Apparently everyone is using peroxide mouthwash for whiter teeth? Does it actually work?';
+    for (const x of p.querySelectorAll('[aria-labelledby]')) x.removeAttribute('aria-labelledby');
+    for (const a of p.querySelectorAll('a[href*="l.php"]')) a.remove();
+    p.querySelector('[role="button"]')?.remove();
+    p.querySelector('.sub').innerHTML = '<span aria-labelledby="_r_act32_"><span>is looking for answers.</span></span> '
+      + '<span aria-labelledby="_r_vis32_"><svg width="12" height="12"><circle cx="6" cy="6" r="5"/></svg></span> '
+      + '<a role="link" href="#"><span aria-labelledby="_r_lazy32_"><svg width="40" height="17"><use href="#sprite32"></use></svg></span></a>';
+    p.querySelector('.card').insertAdjacentHTML('beforeend', '<div data-ad-rendering-role="cta-"><div role="button"><span aria-labelledby="_r_lm32_"></span></div></div>');
+    const s = document.createElement('div'); s.hidden = true;
+    s.innerHTML = '<span id="_r_act32_">is looking for answers.</span><span id="_r_vis32_">Shared with Public</span><span id="_r_lm32_">Learn more</span>';
+    document.body.append(s);
+    document.querySelector('.rf2026 > div:last-child').append(p);
+    setTimeout(() => { const t = document.createElement('div'); t.hidden = true; t.innerHTML = '<span id="_r_lazy32_">Ad</span>'; document.body.append(t); }, 3000);
+  }
+  // 33: an ad a previous copy of the extension left marked "show" (extension updated while the tab stayed open, or any
+  // stale verdict): Facebook's own "Ad" label is on screen, so it must still end up hidden.
+  {
+    const p = document.querySelector('[data-fixture="18"]').cloneNode(true);
+    p.setAttribute('data-fixture', '33'); p.setAttribute('data-expect', 'hide'); p.setAttribute('aria-posinset', '33');
+    p.setAttribute('data-fbak-id', 'prevcopy-1'); p.setAttribute('data-fbak-action', 'show');
+    p.querySelector('strong span').textContent = 'Glowline Whitening';
+    p.querySelector('[data-ad-rendering-role="story_message"] div').textContent = 'Does peroxide mouthwash actually whiten teeth?';
+    for (const x of p.querySelectorAll('[aria-labelledby]')) x.removeAttribute('aria-labelledby');
+    for (const a of p.querySelectorAll('a[href*="l.php"]')) a.remove();
+    p.querySelector('[role="button"]')?.remove();
+    p.querySelector('.sub').innerHTML = '<a role="link" href="#"><span aria-labelledby="_r_1s_"><svg width="40" height="17"><use href="#sprite33"></use></svg></span></a>';
+    document.querySelector('.rf2026 > div:last-child').append(p);
+  }
+  // 31: organic friend post whose top bar mentions a Page named "Sponsored ..." — a sentence, not a label: show.
+  {
+    const p = document.querySelector('[data-fixture="18"]').cloneNode(true);
+    p.setAttribute('data-fixture', '31'); p.setAttribute('data-expect', 'show'); p.setAttribute('aria-posinset', '31');
+    p.querySelector('strong span').textContent = 'Kai Example';
+    p.querySelector('[data-ad-rendering-role="story_message"] div').textContent = 'Great 10k this morning!';
+    for (const x of p.querySelectorAll('[aria-labelledby]')) x.removeAttribute('aria-labelledby');
+    for (const a of p.querySelectorAll('a[href*="l.php"]')) a.remove();
+    p.querySelector('[role="button"]')?.remove();
+    p.querySelector('.card').insertAdjacentHTML('afterbegin', '<div class="topbar"><span>Kai Example commented on Sponsored Run Club\'s post</span></div>');
+    p.querySelector('.sub').innerHTML = '<a role="link" href="#"><span>3h</span></a>';
+    document.querySelector('.rf2026 > div:last-child').append(p);
+  }
+
+  // 22/23: measured on real FB (2026-09-24): the VISIBLE subtitle and CTA text live in CLOSED shadow roots on childless
+  // spans; no text node, no aria-labelledby. 22 = "Ad" + "Shop now" (hide), 23 = "3 hours ago" organic (show).
+  // 24/25: NO readable label, but FB's cta- ad slot is present (seen live on an organic Page post with "Send message").
+  // Only Jev's content-only is_promotional judgment separates them: 24 = event notice (show), 25 = sales pitch (hide
+  // via the promo backstop; without a key the heuristics can't tell, so it shows).
+  const MSG = { 22: 'Fresh roasted 100% Kona, shipped free.', 23: 'Sunset at the harbor tonight.',
+    24: 'UPDATE: Saturday skate jam is postponed because of the storm. Stay tuned for a new date. Mahalo for your understanding.',
+    25: 'Flash sale: 40% off all board shorts this weekend only. Free shipping on orders over $50. Shop the collection now.' };
+  for (const [n, sub, cta, name, expect] of [[22, 'Ad', 'Shop now', 'Kona Coffee Co.', 'hide'], [23, '3 hours ago', '', 'Leilani Kahale', 'show'],
+    [24, 'a day ago', 'Send message', 'Kailua Skate Park', 'show'], [25, '2 hours ago', 'Shop now', 'Island Surf Outfitters', 'hide']]) {
+    const p = document.querySelector('[data-fixture="18"]').cloneNode(true);
+    p.setAttribute('data-fixture', String(n)); p.setAttribute('data-expect', expect); p.setAttribute('aria-posinset', String(n));
+    p.querySelector('strong span').textContent = name;
+    p.querySelector('[data-ad-rendering-role="story_message"] div').textContent = MSG[n];
+    if (n === 25) p.setAttribute('data-expect-nokey', 'show');
+    for (const x of p.querySelectorAll('[aria-labelledby]')) x.removeAttribute('aria-labelledby');
+    for (const a of p.querySelectorAll('a[href*="l.php"]')) a.remove();
+    const host = document.createElement('span'); p.querySelector('.sub').prepend(host);
+    host.attachShadow({ mode: 'closed' }).textContent = sub;
+    const btn = p.querySelector('[role="button"] > span');
+    if (cta) btn.attachShadow({ mode: 'closed' }).textContent = cta; else btn.parentElement.remove();
+    if (n >= 24) btn.parentElement.setAttribute('data-ad-rendering-role', 'cta-');
+    if (n === 23) { // real FB: invisible 0x0 "Learn More" a11y label inside a facebook.com photo link — not a CTA, not evidence
+      p.setAttribute('data-expect-privacy', 'empty');
+      p.querySelector('[data-ad-rendering-role="image"]')?.remove();
+      p.querySelector('.card').insertAdjacentHTML('beforeend', '<a href="/photo/?fbid=1" role="link"><img width="500" height="200" alt=""><span style="position:absolute;width:0;height:0;overflow:hidden"><span aria-labelledby="_r_cta2_"></span></span></a>');
+    }
+    document.querySelector('.rf2026 > div:last-child').append(p);
+  }
+
+  // 26/27: seen live 2026-09-24 (visual audit): a friend's share ("Try this") of a branded post whose embedded
+  // subtitle reads "Paid partnership · July 13" below the header, in a closed shadow root (26) or plain text (27).
+  // 28: a friend merely MENTIONS it in a sentence: exact-segment match only, so it stays visible.
+  for (const [n, how, expect, msg] of [[26, 'shadow', 'hide', 'Try this'], [27, 'text', 'hide', 'Try this'],
+    [28, 'none', 'show', 'Not a paid partnership, I just love this dog food']]) {
+    const p = document.querySelector('[data-fixture="18"]').cloneNode(true);
+    p.setAttribute('data-fixture', String(n)); p.setAttribute('data-expect', expect); p.setAttribute('aria-posinset', String(n));
+    p.querySelector('strong span').textContent = 'Alex Rivera';
+    p.querySelector('[data-ad-rendering-role="story_message"] div').textContent = msg;
+    for (const x of p.querySelectorAll('[aria-labelledby]')) x.removeAttribute('aria-labelledby');
+    for (const a of p.querySelectorAll('a[href*="l.php"]')) a.remove();
+    p.querySelector('[role="button"]')?.remove();
+    const host = document.createElement('span'); p.querySelector('.sub').prepend(host);
+    host.attachShadow({ mode: 'closed' }).textContent = '3 days ago';
+    const card = document.createElement('div');
+    card.innerHTML = '<div><b>The Dodo with PetLab Co.</b></div><div class="esub"></div><div>One scoop on their food, once a day. Get up to 50% off today</div>';
+    const esub = card.querySelector('.esub');
+    if (how === 'shadow') { const s = document.createElement('span'); esub.append(s); s.attachShadow({ mode: 'closed' }).textContent = 'Paid partnership · July 13'; }
+    else if (how === 'text') esub.textContent = 'Paid partnership · July 13';
+    else esub.textContent = 'July 13';
+    p.querySelector('.card').append(card);
+    document.querySelector('.rf2026 > div:last-child').append(p);
+  }
+
+  // Remount: FB tears down and re-creates unit 1 (new element, same content) at ~2.5s.
+  setTimeout(() => {
+    const old = document.querySelector('[data-fixture="1"]');
+    const t = document.createElement('template');
+    t.innerHTML = pristineUnit1;
+    const fresh = t.content.firstElementChild;
+    fresh.setAttribute('data-fixture', '1r');
+    old.replaceWith(fresh);
+  }, 2500);
+</script>
+</body>
+</html>
