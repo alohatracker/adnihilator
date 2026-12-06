@@ -88,7 +88,7 @@ content.js ──features batch──▶ background.js ──▶ cache hit? ─�
 | Export | Behavior |
 |---|---|
 | `DEFAULT_SETTINGS`, `FORMATS` | constants above |
-| `fingerprint(features) → string` | FNV-1a 32-bit hex over stable JSON of `{location, author, headerLabel, bodyText.slice(0,200), linkDomains, ctaText, media}` |
+| `fingerprint(features) → Promise<string>` | first 64 bits (hex) of SHA-256 over a version number and every field a classifier is sent |
 | `buildJevRequest(features) → body` | `{model:"jev-latest", state:features, questions:{is_sponsored:{type:"noul",…}, ad_format:{type:"choice", criteria:{…one entry per FORMAT…}}}}` |
 | `toDecision(jevResponse) → Decision` | `isSponsored=answers.is_sponsored.noul`, `format=answers.ad_format.choice`, `formatConfidence=answers.ad_format.confidence`, `source:"jev"`, `model` |
 | `heuristicDecision(features) → Decision` | `isSponsored: strong?0.99:0.01`; format `suggested_post` if headerLabel matches /suggested/i else `other`; `formatConfidence 0`; `source:"heuristic"` |

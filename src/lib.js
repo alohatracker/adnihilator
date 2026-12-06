@@ -19,24 +19,14 @@ export const DEFAULT_SETTINGS = {
   allow: [], block: [],
 };
 
-// FNV-1a 32-bit over a stable subset of features. Same subset in, same fp out.
-export function fingerprint(features) {
-  const stable = {
-    location: features.location,
-    author: features.author,
-    headerLabel: features.headerLabel,
-    bodyText: (features.bodyText || "").slice(0, 200),
-    linkDomains: features.linkDomains,
-    ctaText: features.ctaText,
-    media: features.media,
-  };
-  const bytes = new TextEncoder().encode(JSON.stringify(stable));
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < bytes.length; i++) {
-    hash ^= bytes[i];
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  return hash.toString(16).padStart(8, "0");
+// Cache key: SHA-256 (first 64 bits) over every field a classifier is sent, so two posts share a verdict only when a
+// classifier would see the same input. Bump FP_VERSION when the questions or the model change.
+const FP_VERSION = 2;
+export async function fingerprint(f) {
+  const input = JSON.stringify([FP_VERSION, f.location, f.author, f.headerLabel, f.markers, !!f.strongSponsorMarker, f.ctaText,
+    f.linkDomains, f.media, !!f.hasCtaRole, f.creative, f.bodyText]);
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
+  return [...new Uint8Array(hash)].slice(0, 8).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 const FORMAT_CRITERIA = {
@@ -250,7 +240,8 @@ export async function runEscalation(items, key, fetchFn = fetch) {
       "content-type": "application/json",
     },
     body: JSON.stringify(buildClaudeRequest(items)),
-    signal: AbortSignal.timeout(60000),
+    // Chrome ends a service worker whose fetch takes more than 30s to answer: give up first, so the failure is recorded.
+    signal: AbortSignal.timeout(25000),
   });
   if (!res.ok) throw new Error(`Claude request failed: ${res.status}`);
   return parseClaudeResponse(await res.json());
@@ -303,7 +294,7 @@ const pct = (xs, q) => { if (!xs.length) return null; const s = [...xs].sort((a,
 export function summarize(events, since = 0) {
   const ev = events.filter((e) => e.t >= since);
   const by = (k) => ev.filter((e) => e.k === k);
-  const d = by("d"), first = d.filter((e) => !e.re), hb = by("hb"), l = by("l"), h = by("h"), c = by("c");
+  const d = by("d"), hb = by("hb"), l = by("l"), h = by("h"), c = by("c");
   const jev = d.filter((e) => e.src === "jev" && !e.cache);
   const errs = by("e").filter((e) => e.src === "jev").length;
   // Human verdicts: last one per fp wins. Right/wrong is relative to what the extension did.
@@ -312,17 +303,19 @@ export function summarize(events, since = 0) {
   const tp = hv.filter((e) => hid(e) && e.ok).length, fp = hv.filter((e) => hid(e) && !e.ok).length;
   const tn = hv.filter((e) => !hid(e) && e.ok).length, fn = hv.filter((e) => !hid(e) && !e.ok).length;
   const sum = (xs, f) => xs.reduce((a, x) => a + (x[f] || 0), 0);
+  // One row per post: its latest decision (a re-check replaces the earlier verdict), so hidden and labelled can never
+  // exceed posts. Events logged before post ids existed count one row each, as before.
+  const latest = new Map(); d.forEach((e, i) => latest.set(e.id ?? `#${i}`, e));
+  const rows = [...latest.values()], isPost = (e) => e.id !== undefined || !e.re;
+  const enf = by("s").filter((e) => e.enf); // hidden by the label enforcer: no decision event of its own
   const hours = new Map();
-  for (const e of d) {
-    const k = Math.floor(e.t / 3600000);
-    const r = hours.get(k) || { h: k * 3600000, posts: 0, hidden: 0, labelled: 0 };
-    if (!e.re) r.posts++; if (e.act !== "show") r.hidden++; if (e.lbl) r.labelled++;
-    hours.set(k, r);
-  }
+  const hour = (e) => { const k = Math.floor(e.t / 3600000); if (!hours.has(k)) hours.set(k, { h: k * 3600000, posts: 0, hidden: 0, labelled: 0 }); return hours.get(k); };
+  for (const e of rows) { const r = hour(e); if (isPost(e)) r.posts++; if (e.act !== "show") r.hidden++; if (e.lbl) r.labelled++; }
+  for (const e of enf) hour(e).hidden++;
   return {
-    posts: first.length,
-    hidden: d.filter(hid).length,
-    labelled: d.filter((e) => e.lbl).length,
+    posts: rows.filter(isPost).length,
+    hidden: rows.filter(hid).length + enf.length,
+    labelled: rows.filter((e) => e.lbl).length,
     backstop: d.filter((e) => e.bs).length,
     sources: d.reduce((a, e) => ((a[e.cache ? "cache" : e.src] = (a[e.cache ? "cache" : e.src] || 0) + 1), a), {}),
     jev: { calls: jev.length, errors: errs, errRate: wilson(errs, jev.length + errs), p50: pct(jev.map((e) => e.ms), 0.5), p95: pct(jev.map((e) => e.ms), 0.95) },

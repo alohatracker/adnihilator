@@ -382,7 +382,9 @@
   }
 
   function apply(el, action, r) {
-    if (action === 'show' && enforced.has(el)) return; // FB's own ad label was seen on it: a later "show" verdict can't undo that
+    // FB's own ad label was seen on it: a later "show" verdict can't undo that, unless the user's own settings (Always
+    // show list, a format switched off) are what keeps it on screen.
+    if (action === 'show' && enforced.has(el) && !kept.has(el)) return;
     el.classList.remove('fbak-pending', 'fbak-hide', 'fbak-collapse', 'fbak-audit-hide');
     if (r?.fp) fps.set(el, r.fp);
     const prev = el.getAttribute('data-fbak-action');
@@ -575,16 +577,18 @@
   const kept = new WeakSet();
   const onAllow = (f) => { const hay = [f.author, ...(f.linkDomains || [])].map((s) => (s || '').toLowerCase()); return allow.some((a) => hay.some((h) => h.includes(a))); };
   function enforceTick() {
-    if (dead || audit || !hideAds || document.visibilityState !== 'visible') return;
+    // With a format switched off, hide vs show depends on the ad's format, which only the classifier knows: stand down.
+    if (dead || audit || !hideAds || formatsOff || document.visibilityState !== 'visible') return;
     for (const el of document.querySelectorAll('[data-fbak-action="show"], [aria-posinset]:not([data-fbak-action])')) {
       if (kept.has(el)) continue;
       const r = el.getBoundingClientRect();
       if (!r.height || r.bottom < -200 || r.top > innerHeight * 2) continue;
       const why = suspectWhy(el);
       if (!why) continue;
+      if (allow.length && onAllow(extract(el))) { kept.add(el); continue; } // advertiser on the user's Always show list
       enforced.add(el);
       apply(el, collapseMode ? 'collapse' : 'hide', null);
-      if (!suspected.has(el)) { suspected.add(el); emit({ k: 's', fp: fps.get(el), why }); }
+      if (!suspected.has(el)) { suspected.add(el); emit({ k: 's', fp: fps.get(el), why, enf: true }); }
     }
   }
   let beat = 0;
@@ -641,16 +645,25 @@
   }
   const skipped = { sig: '', t: 0 };
 
-  // Audit mode switched off in settings: drop badges and actually hide "would hide" posts, no tab reload needed.
+  // The background tells open tabs what changed (this script cannot read extension storage, which holds the API keys).
   try {
-    chrome.storage.onChanged.addListener((c, area) => {
-      if (area !== 'local' || !c.settings || c.settings.newValue?.audit === true) return;
-      audit = false;
-      for (const b of document.querySelectorAll('.fbak-audit')) b.remove();
-      for (const el of document.querySelectorAll('.fbak-audit-hide')) {
-        el.classList.remove('fbak-audit-hide');
-        el.classList.add(el.getAttribute('data-fbak-action') === 'collapse' ? 'fbak-collapse' : 'fbak-hide');
+    chrome.runtime.onMessage.addListener((m) => {
+      if (dead || m?.type !== 'changed') return;
+      // Audit mode switched off in settings: drop badges and actually hide "would hide" posts, no tab reload needed.
+      if (m.auditOff) {
+        audit = false;
+        for (const b of document.querySelectorAll('.fbak-audit')) b.remove();
+        for (const el of document.querySelectorAll('.fbak-audit-hide')) {
+          el.classList.remove('fbak-audit-hide');
+          el.classList.add(el.getAttribute('data-fbak-action') === 'collapse' ? 'fbak-collapse' : 'fbak-hide');
+        }
       }
+      // Claude's verdict lands minutes after a post was shown and only updates the cache: re-offer posts with that
+      // fingerprint so the background re-decides them now (with the real features and the user's allow/block lists).
+      const fresh = new Set(m.fps || []);
+      let hit = false;
+      for (const el of fresh.size ? document.querySelectorAll('[data-fbak-id]') : []) if (fresh.has(fps.get(el))) { el.removeAttribute('data-fbak-id'); hit = true; }
+      if (hit) schedule();
     });
   } catch { /* extension context invalidated */ }
 
@@ -659,7 +672,7 @@
   // ponytail: full-page replace, not an in-app route; one extra load per Home click.
   let newestFirst = false;
   let collapseMode = false; // settings.collapse, for the enforcer (classifier verdicts carry their own action)
-  let hideAds = true, storyOn = true, allow = []; // settings.hideSponsored, formats.story, allow list (lower case)
+  let hideAds = true, storyOn = true, formatsOff = false, allow = []; // hideSponsored, formats.story, any format off, allow list (lower case)
   let leaving = false;
   const NEWEST = '/?filter=all&sk=h_chr';
   function toNewest(href) {
@@ -670,27 +683,18 @@
   }
   window.navigation?.addEventListener('navigatesuccess', () => toNewest(location.href));
 
-  // Debug mirror (data-fbak-debug, fbakLastBatch) is off unless chrome.storage.local {debug: true}; scan waits for it.
+  // Preferences come from the background (never the keys). Debug mirror (data-fbak-debug, fbakLastBatch) is off unless
+  // chrome.storage.local {debug: true}; scan waits for it.
   try {
-    chrome.storage.local.get(['debug', 'settings']).then((r) => {
-      debug = r?.debug === true; audit = r?.settings?.audit === true;
-      newestFirst = r?.settings?.newestFirst !== false;
-      collapseMode = r?.settings?.collapse === true;
-      hideAds = r?.settings?.hideSponsored !== false; storyOn = r?.settings?.formats?.story !== false;
-      allow = (r?.settings?.allow || []).map((a) => String(a).toLowerCase()).filter(Boolean);
+    chrome.runtime.sendMessage({ type: 'prefs' }).then((r) => {
+      debug = r?.debug === true; audit = r?.audit === true;
+      newestFirst = r?.newestFirst !== false;
+      collapseMode = r?.collapse === true;
+      hideAds = r?.hideSponsored !== false; storyOn = r?.story !== false; formatsOff = r?.formatsOff === true;
+      allow = r?.allow || [];
       leaving = toNewest(location.href);
     }, () => {})
       .finally(() => { if (leaving) return; // this page is being replaced: classifying it would double-count and waste calls
-        start(); tick = setInterval(telemetryTick, 15000); setInterval(storyTick, 700); setInterval(enforceTick, 500);
-        // Claude's verdict lands minutes after a post was shown and only updates the cache: re-offer posts with that
-        // fingerprint so the background re-decides them now (with the real features and the user's allow/block lists).
-        chrome.storage.onChanged.addListener((ch, area) => {
-          if (dead || area !== 'local') return;
-          const fresh = new Set(Object.keys(ch).filter((k) => k.startsWith('d:') && ch[k].newValue?.d?.source === 'claude').map((k) => k.slice(2)));
-          if (!fresh.size) return;
-          let hit = false;
-          for (const el of document.querySelectorAll('[data-fbak-id]')) if (fresh.has(fps.get(el))) { el.removeAttribute('data-fbak-id'); hit = true; }
-          if (hit) schedule();
-        }); });
+        start(); tick = setInterval(telemetryTick, 15000); setInterval(storyTick, 700); setInterval(enforceTick, 500); });
   } catch { /* extension context invalidated */ }
 })();

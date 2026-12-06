@@ -42,6 +42,19 @@ function applyStatsDelta(delta) {
   });
 }
 
+// The API keys live in chrome.storage.local. The content script shares a process with facebook.com, so storage is closed
+// to it: it gets its display preferences from prefs() and change notices from tellTabs(), never the keys.
+chrome.storage.local.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' });
+async function prefs() {
+  const [s, { debug }] = await Promise.all([getSettings(), chrome.storage.local.get('debug')]);
+  return { debug: debug === true, audit: s.audit === true, newestFirst: s.newestFirst !== false, collapse: s.collapse === true,
+    hideSponsored: s.hideSponsored !== false, story: s.formats?.story !== false, formatsOff: Object.values(s.formats || {}).includes(false),
+    allow: (s.allow || []).map((a) => String(a).toLowerCase()).filter(Boolean) };
+}
+async function tellTabs(msg) {
+  for (const t of await chrome.tabs.query({ url: 'https://*.facebook.com/*' })) chrome.tabs.sendMessage(t.id, msg).catch(() => {}); // no content script there
+}
+
 // Telemetry: append-only event log in hourly buckets (tl:<hour>), so a write never rewrites the whole history.
 // Events hold numbers/flags only, never post text. Read by telemetry.html via summarize()/alerts() in lib.js.
 function logEvents(events) {
@@ -53,7 +66,7 @@ function logEvents(events) {
   });
 }
 // Content-script events (leaks, suspects, human verdicts, heartbeats): whitelist kinds and fields.
-const CS_FIELDS = { l: ['fp', 'shownMs', 'seen'], s: ['fp', 'why'], h: ['fp', 'act', 'ok', 'src', 'sp'], hb: ['posts', 'tagged', 'sent', 'noLabel', 'path'], st: [] };
+const CS_FIELDS = { l: ['fp', 'shownMs', 'seen'], s: ['fp', 'why', 'enf'], h: ['fp', 'act', 'ok', 'src', 'sp'], hb: ['posts', 'tagged', 'sent', 'noLabel', 'path'], st: [] };
 const HB_PATHS = new Set(['home', 'home.php', 'groups', 'watch', 'marketplace', 'reel', 'reels', 'stories', 'other']);
 function cleanEvent(e) {
   const f = CS_FIELDS[e?.k];
@@ -72,6 +85,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg?.type === 'telemetry' && Array.isArray(msg.events)) {
     logEvents(msg.events.slice(0, 200).map(cleanEvent).filter(Boolean));
     return false;
+  }
+  if (msg?.type === 'prefs') {
+    prefs().then(sendResponse);
+    return true;
   }
   if (msg?.type === 'classify') {
     handleClassify(msg.units).then(sendResponse);
@@ -92,7 +109,12 @@ function updateBadge(keyStatus) {
   chrome.action.setTitle({ title: bad.length ? `Adnihilator: ${bad.join(' + ')} key failing. Click to open settings.` : 'Adnihilator' });
 }
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && changes.keyStatus) updateBadge(changes.keyStatus.newValue);
+  if (area !== 'local') return;
+  if (changes.keyStatus) updateBadge(changes.keyStatus.newValue);
+  // Open Facebook tabs learn that audit mode ended, and which posts Claude just ruled on (to re-decide them on screen).
+  const fps = Object.keys(changes).filter((k) => k.startsWith('d:') && changes[k].newValue?.d?.source === 'claude').map((k) => k.slice(2));
+  const auditOff = !!changes.settings && changes.settings.newValue?.audit !== true;
+  if (fps.length || auditOff) tellTabs({ type: 'changed', fps, auditOff });
 });
 chrome.storage.local.get('keyStatus').then(({ keyStatus }) => updateBadge(keyStatus));
 
@@ -144,6 +166,14 @@ async function getStats() {
   return { ...EMPTY_STATS, ...(stats || {}) };
 }
 
+// One worker-wide gate for Jev calls: every classify batch from every tab shares these slots.
+let jevActive = 0;
+const jevWaiting = [];
+async function jevSlot(fn) {
+  if (jevActive >= CHUNK_SIZE) await new Promise((r) => jevWaiting.push(r)); else jevActive++;
+  try { return await fn(); } finally { const next = jevWaiting.shift(); if (next) next(); else jevActive--; } // a waiter inherits the slot
+}
+
 async function handleClassify(units) {
   const settings = await getSettings();
   // ponytail: stats are accumulated in a local delta and applied once via
@@ -151,7 +181,7 @@ async function handleClassify(units) {
   // classify calls or the escalation cycle.
   const delta = { seen: 0, hidden: 0, cacheHits: 0, jevCalls: 0, jevErrors: 0, escalated: 0 };
 
-  const fps = units.map((u) => fingerprint(u.features));
+  const fps = await Promise.all(units.map((u) => fingerprint(u.features)));
   const cacheKeys = fps.map((fp) => `d:${fp}`);
   const cacheData = await chrome.storage.local.get(cacheKeys);
   const now = Date.now();
@@ -162,8 +192,7 @@ async function handleClassify(units) {
   units.forEach((unit, i) => {
     const fp = fps[i];
     // A cached model verdict is read only where a model would be asked: a friend's post or a labelled ad is decided by
-    // the rules alone, so another post that shares its 32-bit fingerprint can never set its verdict.
-    // shortcut: two label-less ad-slot posts can still collide on the 32-bit key; widen the hash if that is ever seen.
+    // the rules alone.
     const cached = needsJev(unit.features, settings) ? cacheData[`d:${fp}`] : undefined;
     // Jev decisions cached before the is_promotional question existed are re-scored once.
     if (cached && now - cached.t < CACHE_TTL_MS && (cached.d.source !== 'jev' || typeof cached.d.promo === 'number')) {
@@ -189,8 +218,8 @@ async function handleClassify(units) {
             let promise = inFlight.get(fp);
             if (!promise) {
               delta.jevCalls++;
-              const t0 = Date.now();
-              promise = classifyWithJev(unit.features, settings.jevKey).finally(() => inFlight.delete(fp));
+              let t0;
+              promise = jevSlot(() => { t0 = Date.now(); return classifyWithJev(unit.features, settings.jevKey); }).finally(() => inFlight.delete(fp));
               promise.then(() => ms.set(fp, Date.now() - t0), () => {});
               inFlight.set(fp, promise);
             }
@@ -227,7 +256,7 @@ async function handleClassify(units) {
     const f = unit.features;
     const action = decideAction(decision, f, settings);
     if (action !== 'show') delta.hidden++;
-    events.push({ t: now, k: 'd', fp, re: !!unit.re, nf: unit.nf === true, loc: f.location, act: action, src: decision.source, sp: decision.isSponsored, pr: decision.promo,
+    events.push({ t: now, k: 'd', id: String(unit.id).slice(0, 24), fp, re: !!unit.re, nf: unit.nf === true, loc: f.location, act: action, src: decision.source, sp: decision.isSponsored, pr: decision.promo,
       fmt: decision.format, lbl: !!f.strongSponsorMarker, slot: !!(f.hasCtaRole || (f.ctaText || []).length), dom: !!(f.linkDomains || []).length,
       bs: action !== 'show' && decision.isSponsored < settings.threshold && promoBackstopHit(decision, f, settings),
       cache: toClassify.every((c) => c.index !== i), ms: ms.get(fp) });
@@ -283,11 +312,19 @@ async function runEscalationCycle() {
   await pruneCache();
 
   const settings = await getSettings();
-  const { escalations } = await chrome.storage.local.get('escalations');
-  const queue = escalations || [];
-  if (!settings.claudeKey || queue.length === 0) return;
-
-  const batch = queue.slice(0, ESCALATION_BATCH);
+  if (!settings.claudeKey) return;
+  // The try is counted before the request goes out: a worker that dies mid-call, a timeout, a refusal, an unparseable or
+  // incomplete reply all leave the strike in place. Three tries with no answer and Jev's verdict stands.
+  const batch = await serial(async () => {
+    const { escalations = [] } = await chrome.storage.local.get('escalations');
+    if (!escalations.length) return [];
+    const live = escalations.filter((q) => (q.tries || 0) < 3);
+    const picked = live.slice(0, ESCALATION_BATCH).map((q) => ({ ...q, tries: (q.tries || 0) + 1 }));
+    await chrome.storage.local.set({ escalations: [...picked, ...live.slice(ESCALATION_BATCH)] });
+    return picked;
+  });
+  if (!batch.length) return;
+  const spent = (q) => batchFps.has(q.fp) && (q.tries || 0) >= 3;
   const batchFps = new Set(batch.map((b) => b.fp));
   try {
     const items = await runEscalation(batch, settings.claudeKey);
@@ -319,27 +356,26 @@ async function runEscalationCycle() {
     if (delta.claudeFixes) await applyStatsDelta(delta);
     logEvents(events);
 
-    // Remove only the fps Claude actually returned, with a fresh read: items pushed to the queue during the (up to
-    // 60s) Claude call must survive. A post that was sent and left out of the reply counts as a failed try.
-    await settle(new Set(accepted.map((item) => item.fp)), batchFps);
+    // Remove only the fps Claude actually returned, with a fresh read: items pushed to the queue during the call must
+    // survive. A post that was sent and left out of the reply keeps its strike.
+    const done = new Set(accepted.map((item) => item.fp));
+    await requeue((q) => (done.has(q.fp) || spent(q) ? null : q));
   } catch (e) {
     const m = String(e?.message || '');
     // The status comes only from our own "request failed: NNN": a JSON parse error carries digits too ("position 123").
     const code = m.match(/request failed: (\d{3})$/)?.[1] || (e?.name === 'TimeoutError' || /time(d )?out/i.test(m) ? 'timeout' : /refus/i.test(m) ? 'refus' : 'other');
     logEvents([{ t: Date.now(), k: 'e', src: 'claude', code }]);
     markKeyFailed('claude', e);
-    // HTTP errors heal on their own and aren't billed: keep the queue, retry next alarm. A timeout, a refusal or an
-    // unparseable reply can repeat for the same posts and bill each time: 3 tries, then Jev's verdict stands.
-    if (/^\d{3}$/.test(code)) return;
-    await settle(new Set(), batchFps);
+    // HTTP errors heal on their own and aren't billed: the strike is taken back and the batch waits for the next alarm.
+    if (/^\d{3}$/.test(code)) await requeue((q) => (batchFps.has(q.fp) ? { ...q, tries: Math.max(0, (q.tries || 1) - 1) } : q));
+    else await requeue((q) => (spent(q) ? null : q));
   }
 }
 
-// Queue bookkeeping after a Claude call: `done` fps leave the queue; other `tried` fps get a strike and leave on the third.
-function settle(done, tried) {
+// One read-modify-write over the Claude queue: fn returns the item to keep (possibly changed) or null to drop it.
+function requeue(fn) {
   return serial(async () => {
-    const { escalations: fresh } = await chrome.storage.local.get('escalations');
-    const next = (fresh || []).flatMap((q) => done.has(q.fp) ? [] : !tried.has(q.fp) ? [q] : (q.tries || 0) + 1 >= 3 ? [] : [{ ...q, tries: (q.tries || 0) + 1 }]);
-    await chrome.storage.local.set({ escalations: next });
+    const { escalations = [] } = await chrome.storage.local.get('escalations');
+    await chrome.storage.local.set({ escalations: escalations.map(fn).filter(Boolean) });
   });
 }

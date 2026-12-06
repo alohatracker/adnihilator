@@ -16,29 +16,18 @@ function jsonResponse(body, status = 200) {
 }
 
 // --- fingerprint ---
-test("fingerprint is stable for identical features", () => {
-  const a = fingerprint(baseFeatures);
-  const b = fingerprint({ ...baseFeatures });
-  assert.equal(a, b);
+test("fingerprint is stable for identical features", async () => {
+  assert.equal(await fingerprint(baseFeatures), await fingerprint({ ...baseFeatures }));
+  assert.match(await fingerprint(baseFeatures), /^[0-9a-f]{16}$/);
 });
 
-test("fingerprint changes when a stable field changes", () => {
-  const a = fingerprint(baseFeatures);
-  const b = fingerprint({ ...baseFeatures, author: "Other Co" });
-  assert.notEqual(a, b);
-});
-
-test("fingerprint ignores fields outside the stable subset", () => {
-  const a = fingerprint(baseFeatures);
-  const b = fingerprint({ ...baseFeatures, markers: ["something-else"], strongSponsorMarker: false });
-  assert.equal(a, b);
-});
-
-test("fingerprint truncates bodyText to 200 chars for stability", () => {
-  const long = "x".repeat(300);
-  const a = fingerprint({ ...baseFeatures, bodyText: long.slice(0, 250) });
-  const b = fingerprint({ ...baseFeatures, bodyText: long.slice(0, 280) });
-  assert.equal(a, b);
+test("fingerprint changes with every field a classifier is sent (no shared cached verdict for different inputs)", async () => {
+  const a = await fingerprint(baseFeatures);
+  const changes = [{ author: "Other Co" }, { markers: [], strongSponsorMarker: false }, { hasCtaRole: true },
+    { creative: { title: "Half price today", description: "" } }, { bodyText: baseFeatures.bodyText + " now" }];
+  for (const c of changes) assert.notEqual(await fingerprint({ ...baseFeatures, ...c }), a, JSON.stringify(c));
+  const long = "x".repeat(250);
+  assert.notEqual(await fingerprint({ ...baseFeatures, bodyText: long + "A" }), await fingerprint({ ...baseFeatures, bodyText: long + "B" }), "text after character 200 counts");
 });
 
 // --- buildJevRequest ---
@@ -393,4 +382,18 @@ test("alerts: fire on label drift, header drift, discovery drift, misses", async
   assert.match(msgs, /main reader missed/);
   const healthy = [...ev.slice(0, 50), ...Array.from({ length: 12 }, (_, i) => ({ t, k: "d", fp: "ad" + i, act: "hide", src: "jev", lbl: true }))];
   assert.equal(alerts(summarize(healthy)).length, 0);
+});
+
+test("summarize: a re-checked post is one post, so hidden and labelled never exceed posts; enforcer hides are counted", async () => {
+  const { summarize } = await import("../src/lib.js");
+  const t = Date.now();
+  const s = summarize([
+    { t, k: "d", id: "p-1", fp: "a", act: "show", src: "heuristic", lbl: true },
+    { t, k: "d", id: "p-1", fp: "b", re: true, act: "hide", src: "heuristic", lbl: true },
+    { t, k: "d", id: "p-1", fp: "c", re: true, act: "hide", src: "heuristic", lbl: true },
+    { t, k: "d", id: "p-2", fp: "d", act: "show", src: "heuristic", lbl: false },
+    { t, k: "s", fp: "d", why: "labelledby", enf: true },
+  ]);
+  assert.deepEqual([s.posts, s.hidden, s.labelled], [2, 2, 1]);
+  assert.deepEqual(s.hourly.map((h) => [h.posts, h.hidden, h.labelled]), [[2, 2, 1]]);
 });

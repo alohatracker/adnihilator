@@ -52,7 +52,7 @@ try {
   check('key that passes Test is saved without pressing Save', savedJev === jevKey, savedJev === 'stale-key' ? 'still the old key' : 'other');
 
   // 3) Bad Jev key via Save → red + badge "!" + save message names the failing key.
-  await sw.evaluate(({ claudeKey }) => chrome.storage.local.set({ settings: { jevKey: 'invalid-test-key', claudeKey } }), { claudeKey });
+  await sw.evaluate(({ claudeKey }) => chrome.storage.local.set({ settings: { jevKey: 'invalid-test-key', claudeKey }, keyStatus: {} }), { claudeKey });
   await page.reload();
   await page.click('button[type="submit"]');
   await page.waitForFunction(() => /Saved/.test(document.getElementById('saveStatus').textContent) && !/Testing/.test(document.getElementById('saveStatus').textContent), null, { timeout: 90000 });
@@ -73,11 +73,28 @@ try {
   check('badge clears once no key is failing', (await badge()) === '', JSON.stringify(await badge()));
 
   // 5) Restore good keys through Save → green again.
-  await sw.evaluate(({ jevKey, claudeKey }) => chrome.storage.local.set({ settings: { jevKey, claudeKey } }), { jevKey, claudeKey });
+  await sw.evaluate(({ jevKey, claudeKey }) => chrome.storage.local.set({ settings: { jevKey, claudeKey }, keyStatus: {} }), { jevKey, claudeKey });
   await page.reload();
   await page.click('button[type="submit"]');
   await page.waitForFunction(() => /Saved/.test(document.getElementById('saveStatus').textContent) && !/Testing/.test(document.getElementById('saveStatus').textContent), null, { timeout: 90000 });
   check('Save with good keys → both green', (await status('jev')).state === 'ok' && (await status('claude')).state === 'ok', `${(await status('jev')).msg} | ${(await status('claude')).msg}`);
+  // 6) Saving a changed checkbox with both keys green makes no API call.
+  let apiCalls = 0;
+  page.on('request', (r) => { if (/api\.(anthropic\.com|typesafe\.ai)/.test(r.url())) apiCalls++; });
+  await page.$eval('input[name="collapse"]', (el) => { el.checked = !el.checked; });
+  await page.click('button[type="submit"]');
+  await page.waitForFunction(() => document.getElementById('saveStatus').textContent === 'Saved.', null, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(1500);
+  check('Save with unchanged, passing keys makes no API call', apiCalls === 0, `${apiCalls} call(s)`);
+
+  // 7) A key removed while its test is still in flight must stay removed.
+  await page.route('https://api.typesafe.ai/**', async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.continue(); });
+  await page.click('[data-test="jev"]');
+  await page.fill('#jevKey', '');
+  await page.click('button[type="submit"]');
+  await page.waitForTimeout(5000);
+  const afterRemove = await sw.evaluate(() => chrome.storage.local.get('settings').then((r) => r.settings.jevKey));
+  check('key removed during a running test stays removed', afterRemove === '', afterRemove === '' ? '' : 'the old key came back');
   check('no page errors', errors.length === 0, errors.join('; '));
 } finally {
   await ctx.close();

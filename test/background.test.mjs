@@ -35,14 +35,19 @@ let reply = { status: 200, body: { stop_reason: 'refusal', content: [], usage: {
 const sent = [];
 let jevCalls = 0;
 let jev = { sponsored: 0.9, promo: 0.1 };
-let claudeThrows = null;
+let claudeThrows = null, claudeHangs = false;
+let jevNow = 0, jevPeak = 0, jevDelay = 0;
 globalThis.fetch = async (url, init) => {
   if (String(url).includes('typesafe')) {
     jevCalls++;
+    jevPeak = Math.max(jevPeak, ++jevNow);
+    if (jevDelay) await new Promise((r) => setTimeout(r, jevDelay));
+    jevNow--;
     return new Response(JSON.stringify({ model: 'jev-1.13.0', answers: { is_sponsored: { noul: jev.sponsored }, is_promotional: { noul: jev.promo }, ad_format: { choice: 'feed_photo', confidence: 0.8 } } }), { status: 200 });
   }
   if (claudeThrows) throw claudeThrows;
   sent.push(JSON.parse(JSON.parse(init.body).messages[0].content.split('Items:\n\n')[1]).map((i) => i.fp).join(','));
+  if (claudeHangs) return new Promise(() => {}); // the worker is killed before any answer
   return new Response(JSON.stringify(reply.body), { status: reply.status });
 };
 await import('../src/background.js');
@@ -135,12 +140,16 @@ test('the 3-try cap also covers timeouts, parse errors that carry digits, and po
   await alarms(1); assert.deepEqual(store.get('escalations').map((q) => [q.fp, q.tries]), [['t1', 1]], 'answered post leaves, left-out post gets a strike');
   await alarms(2);
   assert.deepEqual(store.get('escalations'), [], 'left-out post dropped on its third try');
+
+  store.set('escalations', mk()); reply = text('{"items":[]}');
+  await alarms(3);
+  assert.deepEqual(store.get('escalations'), [], 'empty reply: dropped after 3 tries');
 });
 
 test('a cached model verdict never decides a post the rules decide (32-bit fingerprint collision)', async () => {
   store.set('settings', { jevKey: 'k' });
   const friend = post('u7', 'Pat Example', {});
-  store.set('d:' + fingerprint(friend.features), { d: { isSponsored: 0.95, promo: 0.9, format: 'feed_photo', formatConfidence: 0.9, source: 'jev' }, t: Date.now() });
+  store.set('d:' + await fingerprint(friend.features), { d: { isSponsored: 0.95, promo: 0.9, format: 'feed_photo', formatConfidence: 0.9, source: 'jev' }, t: Date.now() });
   const { results: [r] } = await classify([friend]);
   assert.equal(r.action, 'show');
   assert.equal(r.decision.source, 'heuristic');
@@ -153,4 +162,32 @@ test('heartbeat keeps section names only, never a profile slug', async () => {
   await tick();
   const paths = [...store.entries()].filter(([k]) => k.startsWith('tl:')).flatMap(([, v]) => v).filter((e) => e.k === 'hb').map((e) => e.path);
   assert.deepEqual(paths, [undefined, 'groups']);
+});
+
+test('a try is counted before the request goes out: a worker killed mid-call cannot retry forever', async () => {
+  store.set('settings', { claudeKey: 'sk-test' });
+  store.set('escalations', [{ fp: 'k0', features: { author: '', bodyText: '' }, decision: { isSponsored: 0.5, format: 'other', formatConfidence: 0.9, source: 'jev' } }]);
+  claudeHangs = true;
+  const before = sent.length;
+  for (let i = 0; i < 3; i++) { listeners.onAlarm({ name: 'escalate' }); await tick(); }
+  assert.equal(store.get('escalations')[0].tries, 3, 'three tries on record although no call ever returned');
+  listeners.onAlarm({ name: 'escalate' }); await tick();
+  claudeHangs = false;
+  assert.equal(sent.length - before, 3, 'the fourth alarm sends nothing');
+  assert.deepEqual(store.get('escalations'), []);
+});
+
+test('Jev calls share one worker-wide limit across concurrent batches', async () => {
+  store.set('settings', { jevKey: 'k' });
+  jevDelay = 20; jevPeak = 0;
+  await Promise.all(Array.from({ length: 5 }, (_, b) => classify(Array.from({ length: 8 }, (_, i) => post(`c${b}-${i}`, `Shop ${b}-${i}`)))));
+  jevDelay = 0;
+  assert.ok(jevPeak > 1 && jevPeak <= 8, `peak concurrent Jev calls: ${jevPeak}`);
+});
+
+test('the content script is given preferences, never the keys', async () => {
+  store.set('settings', { jevKey: 'jev-secret', claudeKey: 'sk-secret', allow: ['Acme'], formats: { reels: false } });
+  const p = await Promise.race([new Promise((res) => listeners.onMessage({ type: 'prefs' }, { id: 'x' }, res)), tick().then(() => 'no answer')]);
+  assert.ok(!JSON.stringify(p).includes('secret'), JSON.stringify(p));
+  assert.deepEqual([p.allow, p.formatsOff, p.hideSponsored, p.audit], [['acme'], true, true, false]);
 });

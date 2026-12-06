@@ -94,10 +94,16 @@ function renderKeyStatus(kind, st) {
   el.querySelector('.msg').textContent = st ? (st.testing ? 'Testing…' : st.msg + when) : 'Not tested';
 }
 
+const testRun = { jev: 0, claude: 0 };
 async function runTest(kind) {
   renderKeyStatus(kind, { testing: true });
+  const run = ++testRun[kind];
   const key = form[`${kind}Key`].value.trim();
   const st = await testKey(kind, key);
+  // The key was edited, removed or re-tested while this call was in flight: its result describes a key that is no
+  // longer wanted, and saving it would bring a removed key back.
+  if (run !== testRun[kind]) return st;
+  if (form[`${kind}Key`].value.trim() !== key) { renderKeyStatus(kind, null); return st; }
   renderKeyStatus(kind, st);
   // Stored so the toolbar badge (background.js) can flag a failing key.
   const { keyStatus = {}, settings } = await chrome.storage.local.get(['keyStatus', 'settings']);
@@ -129,10 +135,13 @@ form.addEventListener('submit', async (e) => {
   const settings = readForm();
   settings.jevKey = settings.jevKey.trim();
   settings.claudeKey = settings.claudeKey.trim();
+  const { settings: prev = {}, keyStatus = {} } = await chrome.storage.local.get(['settings', 'keyStatus']);
   await chrome.storage.local.set({ settings, debug: form.debug.checked });
-  saveStatus.textContent = 'Saved. Testing keys…';
-  const [jev, claude] = await Promise.all([runTest('jev'), runTest('claude')]);
-  const failed = [jev.ok === false && 'Jev', claude.ok === false && 'Claude'].filter(Boolean);
+  // A key is tested when it changed or its last test did not pass: ticking a checkbox must not cost a Claude call.
+  const kinds = ['jev', 'claude'].filter((k) => settings[`${k}Key`] !== (prev[`${k}Key`] || '') || (settings[`${k}Key`] && keyStatus[k]?.ok !== true));
+  if (kinds.length) saveStatus.textContent = 'Saved. Testing keys…';
+  const res = await Promise.all(kinds.map(runTest));
+  const failed = kinds.filter((k, i) => res[i].ok === false).map((k) => (k === 'jev' ? 'Jev' : 'Claude'));
   saveStatus.textContent = failed.length ? `Saved, but ${failed.join(' and ')} key failed.` : 'Saved.';
   saveStatus.style.color = failed.length ? '#c62828' : 'green';
 });

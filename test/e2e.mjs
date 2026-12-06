@@ -168,6 +168,15 @@ async function main() {
     // newestFirst is on by default, so "/" redirects to Feeds > All and every event must say so.
     [`events tagged newest-first (${ev.filter((e) => e.nf === true).length}/${ev.length}; untagged kinds: ${JSON.stringify(ev.filter((e) => e.nf !== true).reduce((a, e) => ((a[e.k] = (a[e.k] || 0) + 1), a), {}))})`, ev.length > 0 && ev.every((e) => e.nf === true)],
   ];
+  // The content script must not be able to read extension storage: that is where the API keys are.
+  const cdp = await context.newCDPSession(page);
+  const worlds = [];
+  cdp.on('Runtime.executionContextCreated', (e) => worlds.push(e.context));
+  await cdp.send('Runtime.enable');
+  const iso = worlds.find((c) => c.auxData?.type === 'isolated' && String(c.origin).startsWith('chrome-extension://'));
+  const probe = !iso ? 'no content-script world found' : (await cdp.send('Runtime.evaluate', { contextId: iso.id, awaitPromise: true, returnByValue: true,
+    expression: "(async () => { try { const r = await chrome.storage.local.get('settings'); return 'readable, ' + Object.keys(r.settings || {}).length + ' settings'; } catch (e) { return 'blocked'; } })()" })).result.value;
+  tChecks.push([`content script cannot read extension storage (${probe})`, probe === 'blocked']);
   const extId = new URL(sw.url()).host;
   const dash = await context.newPage();
   attachConsole(dash);
@@ -225,6 +234,19 @@ async function main() {
   const off = await ap.evaluate(() => ({ badges: document.querySelectorAll('.fbak-audit').length, visible22: document.querySelector('[data-fixture="22"]').checkVisibility() }));
   tChecks.push([`audit off without reload: badges ${off.badges}, would-hide post visible=${off.visible22}`, off.badges === 0 && !off.visible22]);
   await ap.close();
+
+  // The user's Always show list beats the label enforcer: 33 (a labelled ad a previous copy left marked "show") stays shown.
+  await sw.evaluate((s) => chrome.storage.local.set({ settings: { ...s, allow: ['Glowline'] } }), seedSettings);
+  const al = await context.newPage();
+  attachConsole(al);
+  await al.goto('https://www.facebook.com/');
+  await al.waitForSelector('[data-fixture="33"]', { timeout: 8000 }).catch(() => {});
+  await al.evaluate(() => document.querySelector('[data-fixture="33"]')?.scrollIntoView({ block: 'center' }));
+  await al.waitForTimeout(2000);
+  const kept33 = await al.evaluate(() => { const p = document.querySelector('[data-fixture="33"]'); return { action: p?.getAttribute('data-fbak-action'), visible: !!p?.checkVisibility() }; });
+  tChecks.push([`Always show list beats the label enforcer (${JSON.stringify(kept33)})`, kept33.action === 'show' && kept33.visible]);
+  await sw.evaluate((s) => chrome.storage.local.set({ settings: s }), seedSettings);
+  await al.close();
 
   // Stories (WI-5): sponsored cards are skipped via "Next Bucket", friends' stories are left alone.
   const storiesHtml = await fs.readFile(path.resolve(__dirname, 'fixtures', 'stories.html'), 'utf8');
