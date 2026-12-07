@@ -190,6 +190,8 @@ Jev's `is_sponsored` mostly reads FB's own "Ad" label (blind ablation: 0/15). A 
 - `src/telemetry.html` is the dashboard, linked from settings. It shows Wilson 95% ranges and alerts on label drift, header drift, discovery drift, Jev errors, suspects and leaks.
 - **Audit mode** (settings) hides nothing. Each post gets a verdict badge (a sibling element, never inside the post) with Right/Wrong buttons.
 
+**Live re-check, 2026-12-06 (60 posts, Feeds › All, page-context script):** no closed shadow root on any rendered `span:empty` in a shown post; an exact ad-label word was a plain text leaf in 6 of 6 hidden ads and in 0 of 54 shown posts; 60 of 60 posts carried `aria-hidden` decoy blockquotes (median 44). The closed-shadow-root path stays (fixture 22) in case Facebook switches back.
+
 **Live, 2026-09-24:**
 - Dashboard: 172 posts, 26 hidden = 26 "Ad" labels read (15.1% ad load), 0 leaks, 0 suspects, 21/21 on-page posts picked up, 172/172 headers readable, Jev p50/p95 131/183 ms, 0/52 errors.
 - Independent visual audit by Claude (screenshots, not DOM) of 57 consecutive posts:

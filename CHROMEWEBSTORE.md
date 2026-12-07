@@ -14,7 +14,7 @@ Adnihilator
 Hides ads in your Facebook feed, including unlabeled ones, with an AI verdict on each post.
 
 **Detailed Description**
-Removes ads from your Facebook news feed, including the ones regular ad blockers miss.
+Removes ads from your Facebook news feed, including promotions that carry no readable ad label.
 
 FEATURES
 • Hides sponsored posts, including "Ad", "Sponsored" and "Paid partnership" posts, and branded posts your friends share
@@ -40,7 +40,7 @@ PERMISSIONS
 • "Read and change your data on facebook.com": read feed posts and hide the ads. No other site is accessed.
 • Access to api.typesafe.ai and api.anthropic.com: send a post to the classifiers you configured only when it has an ad button and no readable ad label (borderline ones go on to Claude); a post with no ad evidence is never sent.
 
-In a head-to-head test with Adblock Plus and uBlock Origin Lite both enabled, those extensions hid 0 of 23 feed ads, and this extension flagged all 23.
+In one test on a live feed with Adblock Plus and uBlock Origin Lite both enabled (2026-09-24), this extension identified 23 ads among 81 posts, and those two extensions had hidden none of them.
 
 Version 0.1.0: first release.
 

@@ -20,7 +20,9 @@ Posts are sent only to the API providers whose keys **you** enter in settings:
 | TypeSafe (Jev) | `api.typesafe.ai` | each new post with an ad button but no "Ad" label (and labelled ads, if you set any ad format to show), if a Jev key is set | the features above |
 | Anthropic (Claude) | `api.anthropic.com` | every 5 minutes, only borderline posts, if a Claude key is set | the features above, plus Jev's scores and the post's hash |
 
-**Redaction rule:** author, post text and ad creative are sent only for posts with ad evidence: an ad label, a call-to-action button, or Facebook's ad slot. For every other post (for example a friend's photo, or a friend sharing a link), those fields are blanked before anything leaves the browser, and the header keeps only label words such as "Suggested for you". Link domains and media counts are still sent.
+A post with no ad evidence (for example a friend's photo, or a friend sharing a link) is not sent at all.
+
+**Redaction rule (a second safeguard):** the code that builds each request sends author, post text and ad creative only for posts with ad evidence: an ad label or a call-to-action button. For any other post it blanks those fields and keeps only label words such as "Suggested for you" in the header.
 
 Each provider handles the data under its own terms: [TypeSafe](https://typesafe.ai) and [Anthropic](https://www.anthropic.com/legal/privacy). Without keys, nothing is sent anywhere.
 
