@@ -19,20 +19,34 @@ With Adblock Plus and uBlock Origin Lite both enabled, those two hid 0 of 23 fee
 
 The screenshots use a made-up test feed, not a real account.
 
+## Why it works where other blockers don't
+
+Blockers such as Adblock Plus and uBlock Origin Lite work from filter lists. They block requests to known ad servers and hide page elements that match known selectors. Facebook's feed ads give them nothing to match:
+
+- Ads come from Facebook's own servers, in the same generic containers as a friend's post.
+- The "Ad" label is drawn inside closed shadow roots, where CSS selectors and page scripts cannot read it.
+- Each post carries dozens of hidden decoy text lines.
+
+Adnihilator does two things a filter list cannot:
+
+1. **It reads the label the way you do.** Chrome gives extensions an API (`chrome.dom.openOrClosedShadowRoot`) that opens those shadow roots, so the extension reads the real "Ad", "Sponsored" or "Paid partnership" text on each post. This needs no key.
+2. **It judges what the post is selling.** With a Jev key, a post that has a "Shop now"-style button but no readable label is judged on its content: is this a business promoting something it sells? That question ignores the label, so an ad is still caught when Facebook hides or changes the label. In a 159-post live sample, this check alone would have caught 22 of the 31 ads with the label ignored, and no ordinary post was hidden.
+
+The models only supply probabilities. Plain code with fixed thresholds makes the hide-or-show decision, and the built-in dashboard lets you check the results.
+
 ## How it works
 
-1. **Read the post.** A content script finds each feed post and extracts its features: author, header label, CTA buttons, link domains, media counts and ad-slot markers. It can read the labels Facebook draws inside closed shadow roots (`chrome.dom.openOrClosedShadowRoot`).
-2. **Classify.** The service worker sends each post, in batches, to **Jev** (TypeSafe), which answers three questions:
+1. **Read the post.** A content script finds each feed post and extracts its features: author, header label, call-to-action buttons, link domains and media counts.
+2. **Decide locally when the answer is clear.** A post with a readable ad label is hidden. A post with no label and no call-to-action button is shown, unless it is a "Suggested for you" post and that switch is on. Neither case makes an API call, and nothing about the post leaves your browser.
+3. **Ask Jev about the rest** (needs a Jev key). A post with a call-to-action button but no readable label goes to Jev, which answers three questions with probabilities:
    - Is this sponsored?
    - Is the content promotional? This question deliberately ignores the label.
    - What ad format is it?
-   Decisions are cached for 7 days.
-3. **Decide in code.** A post is hidden when:
-   - it is sponsored (default threshold 0.7); or
-   - it has no readable label, sits in Facebook's ad slot, and its content scores as promotional (0.8 or higher).
-4. **Escalate** (optional). Borderline posts are sent in batches to **Claude** (`claude-opus-5-5`) every 5 minutes, and its verdict replaces the cached one.
 
-Without a Jev key it falls back to rules that read the "Ad" / "Sponsored" / "Paid partnership" label only.
+   The post is hidden when the sponsored score is 0.7 or higher (adjustable), or the promotional score is 0.8 or higher. The answer is cached for 7 days.
+4. **Ask Claude about close calls** (needs both keys). Posts where Jev was unsure are sent to Claude (`claude-opus-5-5`) in batches every 5 minutes. Its verdict replaces the cached one and is applied to the post if it is still on your screen.
+
+Without a Jev key, steps 3 and 4 are skipped and only labeled ads are hidden.
 
 ## Install
 
@@ -54,14 +68,28 @@ npm run package
 
 Then **Load unpacked** → choose the `fb-ad-killer/` folder it writes. It also writes `dist/adnihilator-<version>.zip`.
 
-## Keys (optional)
+## Keys: what each one gets you
 
-Without keys, every post that carries a readable ad label is hidden. Keys add judgment for posts that hide the label. They are your own keys, and usage is billed to your accounts.
+Both keys are optional, both are your own, and usage is billed to your accounts by TypeSafe and Anthropic.
 
-| Key | Adds | Get one |
-|---|---|---|
-| Jev, a fast classification model from [TypeSafe](https://typesafe.ai) | content judgment; catches unlabeled promotions | [console.typesafe.ai/keys](https://console.typesafe.ai/keys) |
-| Claude, from Anthropic | second opinion on borderline posts | [console.anthropic.com/settings/keys](https://console.anthropic.com/settings/keys) |
+**No keys**
+
+- Hides every feed post with a readable "Ad", "Sponsored" or "Paid partnership" label, and "Suggested for you" posts if you leave that switch on.
+- Makes no API calls.
+
+**Jev key.** Jev is a fast classification model from [TypeSafe](https://typesafe.ai) that returns probabilities instead of text. Get a key at [console.typesafe.ai/keys](https://console.typesafe.ai/keys).
+
+- Catches promotions that carry no readable label, by judging the content.
+- Identifies the ad format (photo, video, carousel and so on), which the per-format switches in settings need.
+- Is called only for posts that have a call-to-action button and no readable label, plus labeled ads if you have switched an ad format off.
+- Answers in about 0.15 seconds in our runs. Each new post is asked about once, then served from the cache.
+
+**Claude key.** Claude is Anthropic's model. Get a key at [console.anthropic.com/settings/keys](https://console.anthropic.com/settings/keys).
+
+- Gives a second opinion from a stronger, slower model on the posts Jev was unsure about, and its verdict overrides Jev's.
+- Is called only for close calls: a sponsored score between 0.3 and 0.7, a promotional score between 0.4 and 0.8, or an uncertain format when you have switched a format off.
+- Runs in batches of up to 10 posts every 5 minutes, and tries each post at most 3 times.
+- Does nothing without a Jev key, because it only reviews Jev's answers.
 
 Each key has a **Test** button with a status light. A failing key shows a red **!** on the toolbar icon.
 
