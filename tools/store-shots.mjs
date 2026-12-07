@@ -48,16 +48,19 @@ await dash.waitForSelector('#tiles .tile');
 await dash.waitForTimeout(500);
 await shot(dash, '4-accuracy-dashboard.png');
 
-// Small promo tile (440x280): icon + name + one-line function.
+// Promo tile (440x280, Web Store) and the GitHub social card (1280x640, also the README banner): icon + name + one line.
+// The icon stays at its native 128px on the card so it is never upscaled.
 const icon = (await fs.readFile(path.join(root, 'icons', 'icon-128.png'))).toString('base64');
 const tile = await ctx.newPage();
-await tile.setViewportSize({ width: 440, height: 280 });
-await tile.setContent(`<body style="margin:0;width:440px;height:280px;display:flex;align-items:center;gap:22px;padding:0 32px;box-sizing:border-box;
-  background:#1c1e21;color:#fff;font-family:Segoe UI,Helvetica,Arial,sans-serif">
-  <img src="data:image/png;base64,${icon}" width="112" height="112">
-  <div><div style="font-size:30px;font-weight:700;line-height:1.1">Adnihilator</div>
-  <div style="font-size:16px;margin-top:10px;color:#cfd3d8;line-height:1.35">Hides feed ads, even unlabeled ones</div></div></body>`);
-await tile.screenshot({ path: path.join(root, 'store', 'promo-440x280.png') });
+for (const [w, h, ic, gap, title, sub, name] of [[440, 280, 112, 22, 30, 16, 'promo-440x280.png'], [1280, 640, 128, 44, 84, 34, 'social-1280x640.png']]) {
+  await tile.setViewportSize({ width: w, height: h });
+  await tile.setContent(`<body style="margin:0;width:${w}px;height:${h}px;display:flex;align-items:center;justify-content:${w > 440 ? 'center' : 'flex-start'};gap:${gap}px;padding:0 32px;box-sizing:border-box;
+    background:#1c1e21;color:#fff;font-family:Segoe UI,Helvetica,Arial,sans-serif">
+    <img src="data:image/png;base64,${icon}" width="${ic}" height="${ic}">
+    <div><div style="font-size:${title}px;font-weight:700;line-height:1.1">Adnihilator</div>
+    <div style="font-size:${sub}px;margin-top:10px;color:#cfd3d8;line-height:1.35">${w > 440 ? 'Hides Facebook feed ads, even unlabeled ones' : 'Hides feed ads, even unlabeled ones'}</div></div></body>`);
+  await tile.screenshot({ path: path.join(root, 'store', name) });
+}
 
 await ctx.close();
-console.log('store screenshots: 1-audit-verdicts 3-settings 4-accuracy-dashboard promo-440x280');
+console.log('store screenshots: 1-audit-verdicts 3-settings 4-accuracy-dashboard promo-440x280 social-1280x640');

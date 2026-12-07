@@ -1,6 +1,23 @@
 # Adnihilator
 
-A Chrome extension (Manifest V3) that hides ads in the Facebook feed, including promotions that carry no readable "Ad" label.
+[![ci](https://github.com/alohatracker/adnihilator/actions/workflows/ci.yml/badge.svg)](https://github.com/alohatracker/adnihilator/actions/workflows/ci.yml)
+
+![Adnihilator: hides Facebook feed ads, even unlabeled ones](store/social-1280x640.png)
+
+**A Chrome extension that hides the ads in your Facebook feed, including the ones regular ad blockers miss.**
+
+With Adblock Plus and uBlock Origin Lite both enabled, those two hid 0 of 23 feed ads on a live feed. Adnihilator flagged all 23. See [how that was measured](#accuracy-measured-not-claimed).
+
+- **Works with no keys and no account.** It reads Facebook's own "Ad", "Sponsored" and "Paid partnership" labels, including the ones Facebook draws where page scripts cannot read them.
+- **Optional AI judgment, with your own keys.** It catches promotions that carry no readable label by judging what the post is selling.
+- **No server, no analytics, no tracking.** See [Privacy](#privacy).
+- **It measures itself.** A built-in dashboard and an audit mode show what was hidden and how often it was right.
+
+| Audit mode: a verdict on every post | Settings | Accuracy dashboard |
+|---|---|---|
+| ![Audit mode](store/1-audit-verdicts.png) | ![Settings](store/3-settings.png) | ![Accuracy dashboard](store/4-accuracy-dashboard.png) |
+
+The screenshots use a made-up test feed, not a real account.
 
 ## How it works
 
@@ -19,17 +36,32 @@ Without a Jev key it falls back to rules that read the "Ad" / "Sponsored" / "Pai
 
 ## Install
 
-- **From source:** `chrome://extensions` → enable Developer mode → run `npm run package`, then **Load unpacked** → choose `fb-ad-killer/`.
-- **From a build:** `npm run package` writes `dist/adnihilator-<version>.zip`.
+Adnihilator is not in the Chrome Web Store, so Chrome loads it as an unpacked extension. No build is needed.
 
-The settings page opens on first install.
+1. Download `adnihilator-0.1.0.zip` from the [latest release](https://github.com/alohatracker/adnihilator/releases/latest) and unzip it into a folder you will keep.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and choose that folder.
 
-## Keys (bring your own; usage is billed to your accounts)
+The settings page opens on first install. Labeled ads are hidden straight away, and keys are optional.
 
-| Key | Needed for | Without it |
+To build from source instead (needs git and Node.js):
+
+```
+git clone https://github.com/alohatracker/adnihilator
+cd adnihilator
+npm run package
+```
+
+Then **Load unpacked** → choose the `fb-ad-killer/` folder it writes. It also writes `dist/adnihilator-<version>.zip`.
+
+## Keys (optional)
+
+Without keys, every post that carries a readable ad label is hidden. Keys add judgment for posts that hide the label. They are your own keys, and usage is billed to your accounts.
+
+| Key | Adds | Get one |
 |---|---|---|
-| Jev (TypeSafe) | content judgment, label-blind backstop | label-only rules |
-| Claude (Anthropic) | second opinion on borderline posts | no escalation |
+| Jev, a fast classification model from [TypeSafe](https://typesafe.ai) | content judgment; catches unlabeled promotions | [console.typesafe.ai/keys](https://console.typesafe.ai/keys) |
+| Claude, from Anthropic | second opinion on borderline posts | [console.anthropic.com/settings/keys](https://console.anthropic.com/settings/keys) |
 
 Each key has a **Test** button with a status light. A failing key shows a red **!** on the toolbar icon.
 
@@ -56,7 +88,8 @@ See [PRIVACY.md](PRIVACY.md). In short, post text, author and creative are sent 
 ## Development
 
 ```
-npm install
+npm install               # Playwright, for the browser tests
+npx playwright install chromium
 npm test                  # unit tests
 node test/e2e.mjs --nokey # extension against the fixture feed, rules only
 npm run e2e               # same with Jev (key: the one saved in Adnihilator in your Main Chrome profile, else TYPESAFE_API_KEY)
