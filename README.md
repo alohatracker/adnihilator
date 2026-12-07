@@ -43,7 +43,9 @@ Jev returns probabilities, and plain code with adjustable thresholds makes the h
    With default settings the post is hidden when the sponsored score is 0.7 or higher, or the promotional score is 0.8 or higher. The answer is cached for 7 days.
 4. **Ask Claude about close calls** (needs both keys). Posts where Jev was unsure are sent to Claude (`claude-opus-5-5`) in batches every 5 minutes. Its verdict replaces the cached one and is applied to the post if it is still on your screen.
 
-Without a Jev key, steps 3 and 4 are skipped and only labeled ads are hidden.
+- **No keys:** steps 3 and 4 are skipped, and only labeled ads are hidden.
+- **Jev key:** unlabeled promotions are hidden too, and the per-format switches work.
+- **Jev and Claude keys:** the posts Jev was unsure about also get a second opinion from Claude.
 
 ## Install
 
@@ -53,7 +55,7 @@ Adnihilator is not in the Chrome Web Store, so Chrome loads it as an unpacked ex
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and choose that folder.
 
-The settings page opens on first install. Labeled ads are hidden straight away, and keys are optional.
+The settings page opens on first install. With no keys, labeled ads are hidden straight away. Add a Jev key to also hide unlabeled promotions, and a Claude key for a second opinion on Jev's close calls. See [Keys](#keys-what-each-one-gets-you).
 
 To build from source instead (needs git and Node.js):
 
